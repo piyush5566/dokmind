@@ -28,7 +28,7 @@ export function AppShell() {
   const name = data?.profile?.full_name ?? data?.user.email ?? "";
   const signOut = async () => {
     await supabase.auth.signOut();
-    navigate({ to: "/auth", search: { redirect: undefined } });
+    navigate({ to: "/auth", search: { redirect: undefined, mode: undefined } });
   };
   return (
     <div className="flex min-h-screen bg-background">

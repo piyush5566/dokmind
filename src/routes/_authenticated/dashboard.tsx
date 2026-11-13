@@ -113,7 +113,7 @@ function Dashboard() {
           <h2 className="text-xl font-semibold">Recent chats</h2>
           <ul className="mt-3 space-y-2">
             {(sessions.data ?? []).slice(0, 5).map((s) => (
-              <li key={s.id}><Link to="/chat/$sessionId" params={{ sessionId: s.id }} className="line-clamp-1 text-sm hover:text-primary">{s.title}</Link></li>
+              <li key={s.id}><Link to="/chat/$sessionId" params={{ sessionId: s.id }} search={{ q: undefined }} className="line-clamp-1 text-sm hover:text-primary">{s.title}</Link></li>
             ))}
             {(sessions.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">No conversations yet.</p>}
           </ul>

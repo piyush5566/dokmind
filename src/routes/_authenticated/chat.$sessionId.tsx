@@ -14,7 +14,7 @@ import { validCitationNumbers, type Citation } from "@/lib/docs";
 import mark from "@/assets/docmind-mark.png";
 
 export const Route = createFileRoute("/_authenticated/chat/$sessionId")({
-  validateSearch: (s: Record<string, unknown>) => ({ q: typeof s.q === "string" ? s.q : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({ q: typeof s["q"] === "string" ? s["q"] : undefined }),
   component: SessionPage,
 });
 

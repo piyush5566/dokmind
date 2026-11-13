@@ -17,7 +17,7 @@ export function useNewSession() {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return;
     const { data, error } = await supabase.from("chat_sessions").insert({ user_id: u.user.id }).select("id").single();
-    if (error || !data) return toast.error("Could not start a conversation");
+    if (error || !data) { toast.error("Could not start a conversation"); return; }
     qc.invalidateQueries({ queryKey: ["sessions"] });
     navigate({ to: "/chat/$sessionId", params: { sessionId: data.id }, search: { q } });
   };

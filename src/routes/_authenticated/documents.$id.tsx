@@ -19,7 +19,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { CATEGORIES, formatBytes } from "@/lib/docs";
 
 export const Route = createFileRoute("/_authenticated/documents/$id")({
-  validateSearch: (s: Record<string, unknown>) => ({ page: s.page ? Number(s.page) || undefined : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({ page: s["page"] ? Number(s["page"]) || undefined : undefined }),
   head: () => ({ meta: [{ title: "Document — DocMind" }, { name: "description", content: "View a document and its details." }] }),
   component: DocumentPage,
 });
@@ -79,7 +79,7 @@ function DocumentPage() {
     if (!doc) return;
     await supabase.storage.from("documents").remove([doc.file_path]);
     const { error } = await supabase.from("documents").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["documents"] });
     toast.success("Document deleted");
     navigate({ to: "/library", search: { category: undefined } });
@@ -95,7 +95,7 @@ function DocumentPage() {
 
   const download = async () => {
     const { data, error } = await supabase.storage.from("documents").createSignedUrl(doc!.file_path, 60, { download: true });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     window.location.href = data.signedUrl;
   };
 
@@ -215,7 +215,7 @@ function DetailsForm({ doc, mine, onSave }: { doc: DocRow; mine: boolean; onSave
   );
 }
 
-function Reminders({ docId, items, userId }: { docId: string; items: { id: string; remind_on: string; note: string | null; done: boolean }[]; userId?: string }) {
+function Reminders({ docId, items, userId }: { docId: string; items: { id: string; remind_on: string; note: string | null; done: boolean }[]; userId: string | undefined }) {
   const qc = useQueryClient();
   const [date, setDate] = useState("");
   const [note, setNote] = useState("");
@@ -224,7 +224,7 @@ function Reminders({ docId, items, userId }: { docId: string; items: { id: strin
     e.preventDefault();
     if (!userId) return;
     const { error } = await supabase.from("reminders").insert({ document_id: docId, user_id: userId, remind_on: date, note: note || null });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     setDate(""); setNote(""); refresh();
   };
   return (

@@ -23,7 +23,7 @@ function Invite() {
     <div className="mx-auto max-w-md px-6 py-20 text-center">
       <h1 className="text-3xl font-semibold">Family invite</h1>
       <p className="mt-4 text-muted-foreground">{state?.msg ?? "Checking your invite…"}</p>
-      {state && <Button className="mt-6" asChild><Link to={state.ok ? "/library" : "/dashboard"} search={state.ok ? { category: undefined } : undefined}>Continue</Link></Button>}
+      {state && <Button className="mt-6" asChild>{state.ok ? <Link to="/library" search={{ category: undefined }}>Continue</Link> : <Link to="/dashboard">Continue</Link>}</Button>}
     </div>
   );
 }

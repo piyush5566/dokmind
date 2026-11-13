@@ -40,9 +40,9 @@ function Family() {
     e.preventDefault();
     if (!uid) return;
     const clean = email.trim().toLowerCase();
-    if (clean === me?.user.email?.toLowerCase()) return toast.error("That's your own email");
+    if (clean === me?.user.email?.toLowerCase()) { toast.error("That's your own email"); return; }
     const { data, error } = await supabase.from("family_members").insert({ owner_id: uid, member_email: clean }).select("invite_token").single();
-    if (error) return toast.error(error.code === "23505" ? "Already invited" : error.message);
+    if (error) { toast.error(error.code === "23505" ? "Already invited" : error.message); return; }
     await navigator.clipboard?.writeText(link(data.invite_token)).catch(() => {});
     toast.success("Invite link copied — send it to them");
     setEmail(""); refresh();
