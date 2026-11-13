@@ -1,48 +1,36 @@
 # Privacy and security hardening
 
-Most of this already exists (row-level rules on every table, private file storage with owner/shared rules, retrieval limited to accessible documents, cascading deletes). This plan closes the remaining gaps and verifies everything with tests.
+Already in place: row-level rules on all 8 tables, a private file bucket with owner/shared file rules, search limited to documents you can access (signed-in user only), and an update rule that stops anyone from changing a document's owner. This plan closes the remaining gaps.
 
-## 1. Table access rules (audit + tighten)
-- Confirm row-level security is on for all 8 tables with the linter and a query.
-- Remove execute rights on the access-check and search functions from signed-out visitors (Postgres grants them to everyone by default).
-- Stop the search function from trusting any caller input for identity: it keeps using the signed-in user only, and returns nothing when signed out.
-- Prevent owners from editing `owner_id` on documents (trigger), so a document can't be moved into someone else's account.
+## 1. Table access rules
+- Confirm with the linter and a live query that row-level security is on for every table.
+- Block signed-out visitors from running the access-check, search and invite functions. By default, everyone can run them.
+- Saved chat messages: people can only add or delete their own. No editing, so sources can't be faked later.
 
 ## 2. File storage
-- Bucket is already private; re-check its setting and the three file rules (upload only into your own folder, read if you can access the document, delete only your own).
-- Add an update rule that blocks overwriting files, and make download links short-lived (60 seconds).
+- Re-check that the bucket is private. Overwriting is already blocked because no update rule exists.
+- Download links last 60 seconds, and the viewer gets a fresh link when one expires.
 
 ## 3. Chat retrieval
-- Already limited to documents the user may see; add a second check in the server code that drops any returned passage whose document isn't in the user's accessible list.
-- When a family member loses access (unshared or removed), their earlier chat answers no longer open that document's source.
+- Second check in server code: drop any passage whose document isn't in the user's accessible list.
+- Rebuild past messages from the saved history on the server and ignore what the browser sends, so nobody can inject fake answers or sources.
 
-## 4. Full document delete
-- New server action "Delete document": removes the file, its passages and search data, reminders, and every chat message that cited it (chats left empty are deleted too). Only the owner can run it.
-- Document page and Library use it, with a confirmation explaining exactly what is removed.
+## 4. Losing access and full delete
+- One shared cleanup for when someone loses access to a document (deleted, unshared, category unshared, or member removed). It removes the quoted snippets and source cards from the chats of everyone who lost access, the owner included when the document is deleted, and leaves a "source removed" note so conversations stay readable.
+- "Delete document" (owner only): records first (passages, search data, reminders), then the file, then the chat cleanup. Any file left behind is retried on the next delete.
+- Library and the Document page use it, with a confirmation that explains what gets removed.
 
 ## 5. Settings: privacy notice and data controls
-- Short privacy notice: what is stored, that files are private, that text is sent to the AI service only to read and answer, who can see shared items, and that Lovable's analytics uses no cookies.
-- Controls: delete all chat history, delete all documents (keep account), delete account (exists). Each with a confirmation.
+- Short notice covering what is stored, that files are private, that text goes to the AI only to read documents and answer questions, and who sees shared items. The analytics wording follows the real setting and lists only the tools the app actually uses.
+- Controls, each with a confirmation: delete all chat history, delete all documents (keeps the account; the daily processing limit isn't reset), and delete account (already there).
 
 ## Verification
-- Database tests with two test accounts: user B cannot read A's documents, passages, files or chats; family member sees only shared items; signed-out sees nothing.
-- Unit test for the delete action and the retrieval filter. Remove test accounts and their files afterwards.
+- Database tests with test accounts: another user can't read your documents, passages, files or chats. A family member sees only shared items. Signed-out visitors see nothing.
+- Tests for unshare, member removal and document delete: the quoted snippets disappear from the affected chats.
+- Test accounts and their files are removed afterwards.
 
 ## Technical details
-- One migration: `revoke execute ... from public, anon` on security-definer functions; `before update` trigger on documents rejecting owner_id change; `storage.objects` no-update policy.
-- `deleteDocument` server fn (requireSupabaseAuth, owner check via user client, then admin cleanup of messages whose `message` jsonb citations reference the doc id).
-- `deleteAllChats`, `deleteAllDocuments` server fns reusing the same cleanup.
-
-## Review fixes
-- Drop the "owner_id trigger": the existing update rule already rejects changing the owner. Drop "search function trusts caller input": it already uses only the signed-in user.
-- Drop the storage "no update" rule: with no update rule, overwriting is already blocked. Keep a check that the bucket is private.
-- Real leak: earlier chat answers store the quoted text of sources. After a document is unshared, deleted or a member is removed, that text stays readable in their chats. Fix: when access ends, remove the quoted snippets from affected messages for every user who no longer has access, not just the owner, and stop sending snippets the person can no longer access.
-- Deleting chat history: remove the cited source cards and the answer text that quoted the document, and leave a "removed" note. Deleting whole messages would break the conversation. Run the cleanup for the owner and all family members.
-- Delete order: delete the records first, then the file, then retry any leftover files on the next delete. A failed file removal must not leave records pointing at a missing file.
-- Finding the messages that cite a document needs a search index on the citations, or it slows down as chats grow.
-- Privacy notice: check the real analytics setting before mentioning it, and list only the tools the app actually uses.
-- Deleting all documents does not reset the daily processing limit. Say so in the confirmation.
-- Short-lived download links: the viewer refreshes the link when it expires, so long reading sessions don't break.
-- Chat history comes from the browser: the server should rebuild past messages from saved ones, so nobody can slip in made-up answers or sources.
-- Saved answers can be edited through the open message rule. Limit people to adding and deleting their own messages, so the sources can't be faked later.
-- Removing a family member must also hide their earlier quotes (same cleanup as unsharing). Add tests for unshare, removal and delete.
+- Migration: `revoke execute ... from public, anon` on the security-definer functions. Replace the messages `for all` policy with insert and delete policies only. Add a GIN index on `(message->'metadata'->'citations')` for citation lookups.
+- `chat.server.ts`: load history from `messages` by session and keep only the new user message from the body. Filter `match_chunks` results against `accessible_document_ids`.
+- Server functions (requireSupabaseAuth, verify ownership with the user client, then use the admin client loaded inside the handler): `deleteDocument`, `revokeAccess(docIds, userIds)`, `deleteAllChats`, `deleteAllDocuments`. Unshare and member-removal flows call `revokeAccess`.
+- Signed URLs: `createSignedUrl(path, 60)` plus a refresh-on-error handler in the viewer.
