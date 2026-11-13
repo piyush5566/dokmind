@@ -24,14 +24,18 @@ export async function handleChat(request: Request): Promise<Response> {
   if (authErr || !userData.user) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const userId = userData.user.id;
 
-  const body = (await request.json()) as { messages: UIMessage[]; sessionId: string };
-  const messages = Array.isArray(body.messages) ? body.messages.slice(-20) : [];
-  const last = messages.at(-1);
-  if (!last || last.role !== "user" || !body.sessionId) return Response.json({ error: "Bad request" }, { status: 400 });
-  const question = textOf(last).slice(0, 4000);
+  const body = (await request.json()) as { message?: UIMessage; sessionId: string };
+  const incoming = body.message;
+  if (!incoming || incoming.role !== "user" || !Array.isArray(incoming.parts) || typeof body.sessionId !== "string") return Response.json({ error: "Bad request" }, { status: 400 });
+  // Only text from the browser is trusted; history is rebuilt from saved messages.
+  const last: UIMessage = { id: String(incoming.id).slice(0, 100), role: "user", parts: [{ type: "text", text: textOf(incoming).slice(0, 4000) }] };
+  const question = textOf(last);
 
   const { data: session } = await supabase.from("chat_sessions").select("id,title").eq("id", body.sessionId).eq("user_id", userId).maybeSingle();
   if (!session) return Response.json({ error: "Conversation not found" }, { status: 404 });
+  const { data: saved } = await supabase.from("messages").select("ui_id,message").eq("session_id", session.id).order("created_at", { ascending: false }).limit(20);
+  const history = ((saved ?? []).reverse().map((r) => r.message as unknown as UIMessage)).filter((m) => m.id !== last.id);
+  const messages: UIMessage[] = [...history.slice(-19), last];
 
   // Persist the user's message
   const { data: existing } = await supabase.from("messages").select("id").eq("session_id", session.id).eq("ui_id", last.id).maybeSingle();
@@ -54,6 +58,10 @@ export async function handleChat(request: Request): Promise<Response> {
     const { data, error } = await supabase.rpc("match_chunks", { query_embedding: JSON.stringify(qv), query_text: question, match_count: 8 });
     if (error) throw error;
     passages = (data ?? []) as typeof passages;
+    // Defense in depth: keep only passages from documents this user may access.
+    const { data: allowed } = await supabase.rpc("accessible_document_ids", { _uid: userId });
+    const ok = new Set(((allowed ?? []) as unknown as Array<string | { accessible_document_ids: string }>).map((x) => (typeof x === "string" ? x : x.accessible_document_ids)));
+    passages = passages.filter((p) => ok.has(p.document_id));
   } catch (e) {
     const status = (e as { status?: number })?.status ?? 500;
     return Response.json({ error: e instanceof Error && "status" in e ? e.message : friendlyAiError(status) }, { status: status >= 400 ? status : 500 });
