@@ -74,11 +74,14 @@ function ChatWindow({ sessionId, initial }: { sessionId: string; initial: DocMes
   });
 
   useEffect(() => {
-    if (q && !sentInitial.current && initial.length === 0) {
+    if (!q || sentInitial.current || initial.length > 0) return;
+    // Deferred so a StrictMode remount doesn't send through a discarded chat instance
+    const t = setTimeout(() => {
       sentInitial.current = true;
       sendMessage({ text: q });
       navigate({ to: "/chat/$sessionId", params: { sessionId }, search: { q: undefined }, replace: true });
-    }
+    }, 50);
+    return () => clearTimeout(t);
   }, [q, initial.length, sendMessage, navigate, sessionId]);
 
   useEffect(() => { textareaRef.current?.focus(); }, []);
