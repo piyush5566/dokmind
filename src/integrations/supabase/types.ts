@@ -14,13 +14,317 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      category_shares: {
+        Row: {
+          category: string
+          created_at: string
+          owner_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          owner_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      chat_sessions: {
+        Row: {
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      document_chunks: {
+        Row: {
+          chunk_index: number
+          content: string
+          created_at: string
+          document_id: string
+          embedding: string
+          id: string
+          owner_id: string
+          page: number
+          tsv: unknown
+        }
+        Insert: {
+          chunk_index?: number
+          content: string
+          created_at?: string
+          document_id: string
+          embedding: string
+          id?: string
+          owner_id: string
+          page?: number
+          tsv?: unknown
+        }
+        Update: {
+          chunk_index?: number
+          content?: string
+          created_at?: string
+          document_id?: string
+          embedding?: string
+          id?: string
+          owner_id?: string
+          page?: number
+          tsv?: unknown
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_chunks_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      documents: {
+        Row: {
+          category: string
+          created_at: string
+          error: string | null
+          expiry_date: string | null
+          file_path: string
+          id: string
+          is_shared: boolean
+          mime_type: string
+          name: string
+          notes: string | null
+          owner_id: string
+          page_count: number | null
+          processed_pages: number
+          size_bytes: number
+          status: string
+          suggested_category: string | null
+          suggested_expiry: string | null
+          unreadable_pages: number[]
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          error?: string | null
+          expiry_date?: string | null
+          file_path: string
+          id?: string
+          is_shared?: boolean
+          mime_type: string
+          name: string
+          notes?: string | null
+          owner_id: string
+          page_count?: number | null
+          processed_pages?: number
+          size_bytes?: number
+          status?: string
+          suggested_category?: string | null
+          suggested_expiry?: string | null
+          unreadable_pages?: number[]
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          error?: string | null
+          expiry_date?: string | null
+          file_path?: string
+          id?: string
+          is_shared?: boolean
+          mime_type?: string
+          name?: string
+          notes?: string | null
+          owner_id?: string
+          page_count?: number | null
+          processed_pages?: number
+          size_bytes?: number
+          status?: string
+          suggested_category?: string | null
+          suggested_expiry?: string | null
+          unreadable_pages?: number[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      family_members: {
+        Row: {
+          created_at: string
+          id: string
+          invite_expires_at: string
+          invite_token: string
+          member_email: string
+          member_id: string | null
+          owner_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invite_expires_at?: string
+          invite_token?: string
+          member_email: string
+          member_id?: string | null
+          owner_id: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invite_expires_at?: string
+          invite_token?: string
+          member_email?: string
+          member_id?: string | null
+          owner_id?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          created_at: string
+          id: string
+          message: Json
+          role: string
+          session_id: string
+          ui_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message: Json
+          role: string
+          session_id: string
+          ui_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: Json
+          role?: string
+          session_id?: string
+          ui_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "chat_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
+      reminders: {
+        Row: {
+          created_at: string
+          document_id: string
+          done: boolean
+          id: string
+          note: string | null
+          remind_on: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          document_id: string
+          done?: boolean
+          id?: string
+          note?: string | null
+          remind_on: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          document_id?: string
+          done?: boolean
+          id?: string
+          note?: string | null
+          remind_on?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminders_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      accept_family_invite: { Args: { _token: string }; Returns: string }
+      accessible_document_ids: { Args: { _uid: string }; Returns: string[] }
+      can_access_document: {
+        Args: { _doc: string; _uid: string }
+        Returns: boolean
+      }
+      is_family_of: { Args: { _other: string; _uid: string }; Returns: boolean }
+      match_chunks: {
+        Args: {
+          filter_categories?: string[]
+          match_count?: number
+          query_embedding: string
+          query_text: string
+        }
+        Returns: {
+          category: string
+          content: string
+          document_id: string
+          document_name: string
+          id: string
+          page: number
+          similarity: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
