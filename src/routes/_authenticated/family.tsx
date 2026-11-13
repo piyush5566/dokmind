@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { CATEGORIES } from "@/lib/docs";
+import { useServerFn } from "@tanstack/react-start";
+import { syncChatAccess } from "@/lib/privacy.functions";
 
 export const Route = createFileRoute("/_authenticated/family")({
   head: () => ({ meta: [{ title: "Family — DocMind" }, { name: "description", content: "Invite family and manage sharing." }] }),
@@ -23,6 +25,7 @@ function Family() {
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const uid = me?.user.id;
+  const syncChats = useServerFn(syncChatAccess);
   const members = useQuery({
     queryKey: ["family", uid], enabled: !!uid,
     queryFn: async () => (await supabase.from("family_members").select("*").order("created_at")).data ?? [],
@@ -49,7 +52,9 @@ function Family() {
   };
   const toggleCat = async (c: string, on: boolean) => {
     const r = on ? await supabase.from("category_shares").insert({ owner_id: uid!, category: c }) : await supabase.from("category_shares").delete().eq("owner_id", uid!).eq("category", c);
-    if (r.error) toast.error(r.error.message); else refresh();
+    if (r.error) { toast.error(r.error.message); return; }
+    if (!on) await syncChats().catch(() => {});
+    refresh();
   };
 
   return (
@@ -72,7 +77,7 @@ function Family() {
                 </div>
                 <div className="flex gap-1">
                   {m.status === "pending" && <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard.writeText(link(m.invite_token)); toast.success("Link copied"); }}><Copy className="size-3.5" /> Link</Button>}
-                  <Button size="sm" variant="ghost" aria-label="Remove member" onClick={async () => { await supabase.from("family_members").delete().eq("id", m.id); refresh(); toast.success("Access removed"); }}><Trash2 className="size-3.5" /></Button>
+                  <Button size="sm" variant="ghost" aria-label="Remove member" onClick={async () => { await supabase.from("family_members").delete().eq("id", m.id); await syncChats().catch(() => {}); refresh(); toast.success("Access removed"); }}><Trash2 className="size-3.5" /></Button>
                 </div>
               </li>
             ))}
@@ -95,7 +100,7 @@ function Family() {
               {joined.map((m) => (
                 <li key={m.id} className="flex items-center justify-between py-2.5 text-sm">
                   {names[m.owner_id] ?? "Family owner"}
-                  <Button size="sm" variant="ghost" onClick={async () => { await supabase.from("family_members").delete().eq("id", m.id); refresh(); }}>Leave</Button>
+                  <Button size="sm" variant="ghost" onClick={async () => { await supabase.from("family_members").delete().eq("id", m.id); await syncChats().catch(() => {}); refresh(); }}>Leave</Button>
                 </li>
               ))}
             </ul>

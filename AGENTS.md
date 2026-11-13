@@ -35,3 +35,5 @@ use the editor.
 - PDFs/images are transcribed by the AI model (no Node PDF parsers on Workers); DOCX is parsed with fflate.
 - Chat retrieval runs in `src/lib/ai/chat.server.ts`; the model may only cite numbered sources, and the UI/storage drop any [n] not in the provided set.
 - Embeddings are 3072-dim gemini-embedding-2 stored as vector and indexed via halfvec HNSW; never mix models in one column.
+- Any change that can remove someone's access to a document (unshare, category change/unshare, member removal/leave, delete) must call `syncChatAccess`/`deleteDocuments` in `src/lib/privacy.server.ts`, because saved chat answers embed quoted source text.
+- `/api/chat` trusts only the new user message text from the browser and rebuilds history from saved messages; saved messages are insert/delete-only so citations can't be forged.

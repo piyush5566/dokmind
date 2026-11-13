@@ -17,6 +17,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { CATEGORIES, formatBytes } from "@/lib/docs";
+import { useServerFn } from "@tanstack/react-start";
+import { deleteDocument, syncChatAccess } from "@/lib/privacy.functions";
 
 export const Route = createFileRoute("/_authenticated/documents/$id")({
   validateSearch: (s: Record<string, unknown>) => ({ page: s["page"] ? Number(s["page"]) || undefined : undefined }),
@@ -33,6 +35,8 @@ function DocumentPage() {
   const navigate = useNavigate();
   const process = useProcessDocument();
   const [retrying, setRetrying] = useState(false);
+  const delDoc = useServerFn(deleteDocument);
+  const syncChats = useServerFn(syncChatAccess);
 
   const docQ = useQuery({
     queryKey: ["document", id],
@@ -49,9 +53,10 @@ function DocumentPage() {
   const urlQ = useQuery({
     queryKey: ["signed", doc?.file_path],
     enabled: !!doc,
-    staleTime: 4 * 60_000,
+    staleTime: 50_000,
+    refetchOnWindowFocus: false,
     queryFn: async () => {
-      const { data, error } = await supabase.storage.from("documents").createSignedUrl(doc!.file_path, 300);
+      const { data, error } = await supabase.storage.from("documents").createSignedUrl(doc!.file_path, 60);
       if (error) throw error;
       return data.signedUrl;
     },
@@ -70,6 +75,7 @@ function DocumentPage() {
     mutationFn: async (patch: Partial<DocRow>) => {
       const { error } = await supabase.from("documents").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
       if (error) throw error;
+      if ((patch.is_shared === false && doc?.is_shared) || (patch.category && patch.category !== doc?.category)) await syncChats().catch(() => {});
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["document", id] }); qc.invalidateQueries({ queryKey: ["documents"] }); toast.success("Saved"); },
     onError: (e) => toast.error(e.message),
@@ -77,9 +83,8 @@ function DocumentPage() {
 
   const remove = async () => {
     if (!doc) return;
-    await supabase.storage.from("documents").remove([doc.file_path]);
-    const { error } = await supabase.from("documents").delete().eq("id", id);
-    if (error) { toast.error(error.message); return; }
+    try { await delDoc({ data: { documentId: id } }); } catch (e) { toast.error(e instanceof Error ? e.message : "Could not delete"); return; }
+    qc.invalidateQueries({ queryKey: ["sessions"] });
     qc.invalidateQueries({ queryKey: ["documents"] });
     toast.success("Document deleted");
     navigate({ to: "/library", search: { category: undefined } });
@@ -124,7 +129,7 @@ function DocumentPage() {
             <AlertDialog>
               <AlertDialogTrigger asChild><Button variant="outline"><Trash2 className="size-4" /> Delete</Button></AlertDialogTrigger>
               <AlertDialogContent>
-                <AlertDialogHeader><AlertDialogTitle>Delete this document?</AlertDialogTitle><AlertDialogDescription>The file, its extracted text, reminders and sharing are removed permanently.</AlertDialogDescription></AlertDialogHeader>
+                <AlertDialogHeader><AlertDialogTitle>Delete this document?</AlertDialogTitle><AlertDialogDescription>The file, its extracted text and search data, reminders and sharing are removed permanently. Chat answers that quoted it are replaced with a short note, for you and your family.</AlertDialogDescription></AlertDialogHeader>
                 <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={remove}>Delete</AlertDialogAction></AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
