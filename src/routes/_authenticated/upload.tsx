@@ -52,19 +52,20 @@ function UploadPage() {
   const update = (i: number, patch: Partial<Item>) => setItems((p) => p.map((it, j) => (j === i ? { ...it, ...patch } : it)));
 
   const start = async () => {
-    if (!me) return;
+    const uid = me?.user.id ?? (await supabase.auth.getUser()).data.user?.id;
+    if (!uid) { toast.error("Please sign in again"); return; }
     setBusy(true);
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       if (!it || it.status !== "queued") continue;
       const id = crypto.randomUUID();
       const safe = it.file.name.replace(/[^\w.\-]+/g, "_").slice(-120);
-      const path = `${me.user.id}/${id}/${safe}`;
+      const path = `${uid}/${id}/${safe}`;
       update(i, { status: "uploading", id });
       const { error: upErr } = await supabase.storage.from("documents").upload(path, it.file, { contentType: it.file.type });
       if (upErr) { update(i, { status: "failed", error: upErr.message }); continue; }
       const { error: insErr } = await supabase.from("documents").insert({
-        id, owner_id: me.user.id, name: it.file.name.replace(/\.[^.]+$/, ""), category, file_path: path, mime_type: it.file.type,
+        id, owner_id: uid, name: it.file.name.replace(/\.[^.]+$/, ""), category, file_path: path, mime_type: it.file.type,
         size_bytes: it.file.size, expiry_date: expiry || null, notes: notes || null, is_shared: shared,
       });
       if (insErr) { await supabase.storage.from("documents").remove([path]); update(i, { status: "failed", error: insErr.message }); continue; }
