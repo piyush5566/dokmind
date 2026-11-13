@@ -75,7 +75,7 @@ function DocumentPage() {
     mutationFn: async (patch: Partial<DocRow>) => {
       const { error } = await supabase.from("documents").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id);
       if (error) throw error;
-      if (patch.is_shared === false && doc?.is_shared) await syncChats().catch(() => {});
+      if ((patch.is_shared === false && doc?.is_shared) || (patch.category && patch.category !== doc?.category)) await syncChats().catch(() => {});
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["document", id] }); qc.invalidateQueries({ queryKey: ["documents"] }); toast.success("Saved"); },
     onError: (e) => toast.error(e.message),
