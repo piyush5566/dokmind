@@ -95,7 +95,7 @@ function Settings() {
             <li>Only you can see your documents. Family members see only documents or categories you share, and can only view them and ask questions.</li>
             <li>Document pages and your questions are sent to the AI service only to read documents and answer you. They aren't kept by the AI service for training.</li>
             <li>When you remove access or delete a document, chat answers that quoted it are replaced with a short note.</li>
-            <li>Visits to the published site are counted without cookies and without identifying you.</li>
+            <li>Lovable counts site visits (pages, referrer, country, browser, device, clicks, speed and errors) without cookies, without keeping IP addresses and without identifying you. See <a className="underline" href="https://lovable.dev/privacy" target="_blank" rel="noreferrer">Lovable's privacy policy</a>.</li>
           </ul>
         </section>
         <section className="space-y-4 rounded-xl border border-border bg-card p-5">
