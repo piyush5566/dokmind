@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## DocMind architecture
+- Document access is decided only by SQL `can_access_document` / `accessible_document_ids`; reuse them in every RLS policy, storage policy and retrieval function so sharing rules stay in one place.
+- Ingestion is resumable: `processDocument` handles one small page batch per call and the client loops until ready/failed, because Worker requests have time limits.
+- PDFs/images are transcribed by the AI model (no Node PDF parsers on Workers); DOCX is parsed with fflate.
+- Chat retrieval runs in `src/lib/ai/chat.server.ts`; the model may only cite numbered sources, and the UI/storage drop any [n] not in the provided set.
+- Embeddings are 3072-dim gemini-embedding-2 stored as vector and indexed via halfvec HNSW; never mix models in one column.
