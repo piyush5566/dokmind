@@ -43,6 +43,16 @@ Calm "archive" feel: warm paper background, deep ink-green primary, amber/red fo
 - Sensitive data (Aadhaar, passports): no document text in logs; AI provider is zero-retention; deleting account purges everything.
 - AI errors (rate limit, out of credits) shown clearly in chat and on failed documents.
 
+- Questions like "summarize recent medical reports" or "when does my passport expire" need filters, not just similarity search: retrieval combines category/date/expiry filters with vector + keyword search, and expiry dates from document details are passed to the AI directly.
+- Mixed-language documents (Hindi/English) and blurry scans: AI extraction keeps the original script and marks pages it couldn't read; low-confidence pages are flagged in the viewer.
+- The AI suggests the category and expiry date during processing, and the user confirms them.
+- Scanned PDFs are costly to read: 50-page limit per document and a per-user daily processing limit.
+- Search speed with access rules: access checks happen once, before the vector search, and owner_id and document_id are indexed.
+
+## Known limits (MVP)
+- Reminders and invites are in-app only; no emails until an email domain is set up.
+- One owner per family group; members can't upload into the owner's library.
+
 ## Open choices assumed
 - Threaded chat history saved in the database
 - Reminders are in-app only for now
