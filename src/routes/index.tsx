@@ -23,7 +23,7 @@ function Index() {
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
         <Logo />
         <div className="flex gap-2">
-          <Button variant="ghost" asChild><Link to="/auth" search={{ redirect: undefined }}>Sign in</Link></Button>
+          <Button variant="ghost" asChild><Link to="/auth" search={{ redirect: undefined, mode: undefined }}>Sign in</Link></Button>
           <Button asChild><Link to="/auth" search={{ redirect: undefined, mode: "signup" }}>Get started</Link></Button>
         </div>
       </header>

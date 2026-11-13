@@ -41,7 +41,7 @@ export function expiryStatus(expiry: string | null | undefined, today = new Date
 
 export function daysUntil(date: string, today = new Date()) {
   const t = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  const [y, m, d] = date.split("-").map(Number);
+  const [y = 0, m = 1, d = 1] = date.split("-").map(Number);
   return Math.round((Date.UTC(y, m - 1, d) - t) / 86400000);
 }
 

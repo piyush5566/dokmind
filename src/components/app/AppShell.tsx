@@ -28,7 +28,7 @@ export function AppShell() {
   const name = data?.profile?.full_name ?? data?.user.email ?? "";
   const signOut = async () => {
     await supabase.auth.signOut();
-    navigate({ to: "/auth", search: { redirect: undefined } });
+    navigate({ to: "/auth", search: { redirect: undefined, mode: undefined } });
   };
   return (
     <div className="flex min-h-screen bg-background">
@@ -74,7 +74,7 @@ export function AppShell() {
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
+export function PageHeader({ title, description, actions }: { title: string; description?: string | undefined; actions?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border px-6 py-6 md:px-10">
       <div>

@@ -163,7 +163,7 @@ After all pages output "===META===" then JSON {"category": one of ${JSON.stringi
     const status = (e as { statusCode?: number })?.statusCode ?? 500;
     throw new g.GatewayError(status, g.friendlyAiError(status, (e as { responseBody?: string })?.responseBody));
   }
-  const [body, metaRaw = ""] = text.split("===META===");
+  const [body = "", metaRaw = ""] = text.split("===META===");
   let meta: { category?: string; expiry_date?: string | null } = {};
   try {
     meta = JSON.parse(metaRaw.trim().replace(/^```(json)?|```$/g, "").trim());
@@ -172,7 +172,7 @@ After all pages output "===META===" then JSON {"category": one of ${JSON.stringi
   const unreadable: number[] = [];
   for (const m of body.matchAll(/===PAGE (\d+)===\s*([\s\S]*?)(?====PAGE \d+===|$)/g)) {
     const page = Number(m[1]);
-    const t = m[2].trim();
+    const t = (m[2] ?? "").trim();
     if (!t || t.includes("[UNREADABLE]")) unreadable.push(page);
     if (t && !t.startsWith("[UNREADABLE]")) pages.push({ page, text: t });
   }

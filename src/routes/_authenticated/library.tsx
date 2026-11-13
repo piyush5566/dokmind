@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CATEGORIES, expiryStatus } from "@/lib/docs";
 
 export const Route = createFileRoute("/_authenticated/library")({
-  validateSearch: (s: Record<string, unknown>) => ({ category: typeof s.category === "string" ? s.category : undefined }),
+  validateSearch: (s: Record<string, unknown>) => ({ category: typeof s["category"] === "string" ? s["category"] : undefined }),
   head: () => ({ meta: [{ title: "Library — DocMind" }, { name: "description", content: "All your documents." }] }),
   component: Library,
 });
