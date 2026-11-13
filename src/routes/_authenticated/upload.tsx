@@ -56,7 +56,7 @@ function UploadPage() {
     setBusy(true);
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
-      if (it.status !== "queued") continue;
+      if (!it || it.status !== "queued") continue;
       const id = crypto.randomUUID();
       const safe = it.file.name.replace(/[^\w.\-]+/g, "_").slice(-120);
       const path = `${me.user.id}/${id}/${safe}`;

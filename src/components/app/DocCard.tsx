@@ -8,7 +8,7 @@ export function DocIcon({ mime, className }: { mime: string; className?: string 
   return <I className={className} />;
 }
 
-export function DocCard({ doc, ownerName, mine }: { doc: DocRow; ownerName?: string; mine: boolean }) {
+export function DocCard({ doc, ownerName, mine }: { doc: DocRow; ownerName?: string | undefined; mine: boolean }) {
   return (
     <Link
       to="/documents/$id"

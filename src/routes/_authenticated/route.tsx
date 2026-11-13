@@ -6,7 +6,7 @@ export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ location }) => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth", search: { redirect: location.href } });
+    if (!data.user) throw redirect({ to: "/auth", search: { redirect: location.href, mode: undefined } });
   },
   component: AppShell,
 });

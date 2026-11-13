@@ -10,8 +10,8 @@ import { safeRedirect } from "@/lib/docs";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>) => ({
-    redirect: typeof s.redirect === "string" ? s.redirect : undefined,
-    mode: s.mode === "signup" ? ("signup" as const) : undefined,
+    redirect: typeof s["redirect"] === "string" ? s["redirect"] : undefined,
+    mode: s["mode"] === "signup" ? ("signup" as const) : undefined,
   }),
   head: () => ({
     meta: [

@@ -38,13 +38,13 @@ function Settings() {
   const saveName = async (e: React.FormEvent) => {
     e.preventDefault();
     const { error } = await supabase.from("profiles").update({ full_name: name }).eq("id", me!.user.id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["me"] }); toast.success("Saved");
   };
   const changePw = async (e: React.FormEvent) => {
     e.preventDefault();
     const { error } = await supabase.auth.updateUser({ password: pw, current_password: cur } as never);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     setCur(""); setPw(""); toast.success("Password changed");
   };
   const removeAccount = async () => {
