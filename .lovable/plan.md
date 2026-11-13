@@ -18,14 +18,14 @@ Calm "archive" feel: warm paper background, deep ink-green primary, amber/red fo
 
 ## How it works
 - Lovable Cloud for accounts, database, and file storage (private bucket)
-- On upload: text is extracted (PDF text per page; images and scanned PDFs read by AI vision; DOCX via text extraction), split into chunks, and embedded for search
+- On upload: text is extracted (PDFs and images read page-by-page by the AI; DOCX parsed directly), split into chunks, and embedded for search
 - On each question: search the user's own + shared chunks, give the AI only those passages, require it to cite them; answers with no matching source say so instead of guessing
 - Family members: view + chat on shared items only; owners have full control
 - Invites: single-use, expiring invite token link; accepted only by a signed-in user whose verified email matches (no auto-linking by email alone). Real invite emails can be added later.
 
 ## Technical details
 - Tables: profiles, documents (owner_id, status: pending|processing|ready|failed, error), document_chunks (pgvector embedding, page, doc_id), chat_sessions, messages (UIMessage JSON + citations), family_members (owner_id, member_email, member_id, status), shares (document or category), reminders. All with GRANTs + RLS via security-definer `can_access_document(uid, doc_id)`.
-- Retrieval: SQL function `match_chunks(query_embedding, k)` scoped by access function.
+- Retrieval: SQL function `match_chunks(query_embedding, query_text, k, category?, date_from?, date_to?)` — hybrid vector + full-text search with optional filters, scoped by access function.
 - Server functions (createServerFn + requireSupabaseAuth) for ingestion and chat; chat streams via server route using AI SDK, Responses API, default chat model; embeddings with default embedding model; vision OCR for images.
 - Citations: model outputs [n] markers mapped to retrieved chunks; stored with message.
 - Chat UI built with AI Elements primitives.
@@ -35,12 +35,12 @@ Calm "archive" feel: warm paper background, deep ink-green primary, amber/red fo
 - Server runtime has no Node APIs: no pdf.js/mammoth Node builds. PDFs and images are read by the AI model page-by-page (returns per-page text); DOCX parsed with a Worker-safe zip/XML reader.
 - Request time limits: ingestion is not done in the upload request. Upload sets status=pending, then a separate processing call handles pages in small batches and is resumable; UI polls status and shows retry on failure.
 - Embedding batches are bounded; vectors aligned by index; same model/dimensions for chunks and queries; HNSW index.
-- Citation trust: model may only cite provided chunk ids; server drops any [n] not in the retrieved set; if nothing relevant passes a similarity threshold, answer "not found in your documents" without calling the model.
+- Citation trust: model may only cite provided chunk ids; server drops any [n] not in the retrieved set; if no chunk passes the similarity threshold and no document details match the question's filters, answer "not found in your documents" without calling the model.
 - Access control in one place: `can_access_document` used by documents, chunks, storage objects and match_chunks; category shares apply to future documents too; revoking a member removes access immediately.
 - Files: private bucket, short-lived signed URLs only, 20 MB limit, MIME + extension check, path = owner_id/doc_id.
 - Deleting a document removes its chunks, reminders, shares and the stored file.
 - Chat sessions are always private to their creator, even when citing shared documents.
-- Sensitive data (Aadhaar, passports): no document text in logs; AI provider is zero-retention; deleting account purges everything.
+- Sensitive data (Aadhaar, passports): no document text in logs; only zero-retention AI models are used; deleting account purges everything.
 - AI errors (rate limit, out of credits) shown clearly in chat and on failed documents.
 
 - Questions like "summarize recent medical reports" or "when does my passport expire" need filters, not just similarity search: retrieval combines category/date/expiry filters with vector + keyword search, and expiry dates from document details are passed to the AI directly.
@@ -50,9 +50,8 @@ Calm "archive" feel: warm paper background, deep ink-green primary, amber/red fo
 - Search speed with access rules: access checks happen once, before the vector search, and owner_id and document_id are indexed.
 
 ## Known limits (MVP)
-- Reminders and invites are in-app only; no emails until an email domain is set up.
+- Reminders and invites are in-app only (seen when the app is opened); no emails until an email domain is set up.
 - One owner per family group; members can't upload into the owner's library.
 
 ## Open choices assumed
 - Threaded chat history saved in the database
-- Reminders are in-app only for now
