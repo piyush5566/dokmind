@@ -32,3 +32,14 @@ Most of this already exists (row-level rules on every table, private file storag
 - One migration: `revoke execute ... from public, anon` on security-definer functions; `before update` trigger on documents rejecting owner_id change; `storage.objects` no-update policy.
 - `deleteDocument` server fn (requireSupabaseAuth, owner check via user client, then admin cleanup of messages whose `message` jsonb citations reference the doc id).
 - `deleteAllChats`, `deleteAllDocuments` server fns reusing the same cleanup.
+
+## Review fixes
+- Drop the "owner_id trigger": the existing update rule already rejects changing the owner. Drop "search function trusts caller input": it already uses only the signed-in user.
+- Drop the storage "no update" rule: with no update rule, overwriting is already blocked. Keep a check that the bucket is private.
+- Real leak: earlier chat answers store the quoted text of sources. After a document is unshared, deleted or a member is removed, that text stays readable in their chats. Fix: when access ends, remove the quoted snippets from affected messages for every user who no longer has access, not just the owner, and stop sending snippets the person can no longer access.
+- Deleting chat history: remove the cited source cards and the answer text that quoted the document, and leave a "removed" note. Deleting whole messages would break the conversation. Run the cleanup for the owner and all family members.
+- Delete order: delete the records first, then the file, then retry any leftover files on the next delete. A failed file removal must not leave records pointing at a missing file.
+- Finding the messages that cite a document needs a search index on the citations, or it slows down as chats grow.
+- Privacy notice: check the real analytics setting before mentioning it, and list only the tools the app actually uses.
+- Deleting all documents does not reset the daily processing limit. Say so in the confirmation.
+- Short-lived download links: the viewer refreshes the link when it expires, so long reading sessions don't break.
