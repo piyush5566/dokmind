@@ -43,3 +43,6 @@ Most of this already exists (row-level rules on every table, private file storag
 - Privacy notice: check the real analytics setting before mentioning it, and list only the tools the app actually uses.
 - Deleting all documents does not reset the daily processing limit. Say so in the confirmation.
 - Short-lived download links: the viewer refreshes the link when it expires, so long reading sessions don't break.
+- Chat history comes from the browser: the server should rebuild past messages from saved ones, so nobody can slip in made-up answers or sources.
+- Saved answers can be edited through the open message rule. Limit people to adding and deleting their own messages, so the sources can't be faked later.
+- Removing a family member must also hide their earlier quotes (same cleanup as unsharing). Add tests for unshare, removal and delete.
