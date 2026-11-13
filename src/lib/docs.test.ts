@@ -38,3 +38,16 @@ describe("redirects", () => {
     expect(safeRedirect("/invite/abc")).toBe("/invite/abc");
   });
 });
+
+import { redactMessage, REMOVED_NOTE } from "./docs";
+describe("redactMessage", () => {
+  const c = (id: string) => ({ n: 1, kind: "passage" as const, documentId: id, documentName: "P", category: "Passport", page: 2, snippet: "secret 123" });
+  it("removes answer text and sources when a cited document is revoked", () => {
+    const r = redactMessage({ role: "assistant", parts: [{ type: "text", text: "Number is 123 [1]" }], metadata: { citations: [c("a")] } }, new Set(["a"]));
+    expect(r?.parts).toEqual([{ type: "text", text: REMOVED_NOTE }]);
+    expect(r?.metadata?.citations).toEqual([]);
+  });
+  it("leaves messages citing other documents untouched", () => {
+    expect(redactMessage({ role: "assistant", parts: [], metadata: { citations: [c("b")] } }, new Set(["a"]))).toBeNull();
+  });
+});

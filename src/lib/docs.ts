@@ -97,3 +97,18 @@ export type Citation = {
   page: number | null;
   snippet: string;
 };
+
+export const REMOVED_NOTE = "This answer used a document that is no longer available to you, so it was removed.";
+
+type StoredMessage = { role?: string; parts?: Array<{ type: string; text?: string }>; metadata?: { citations?: Citation[] } } & Record<string, unknown>;
+
+/** Strips quoted content from a saved assistant message whose sources include any of `docIds`. Returns null when unaffected. */
+export function redactMessage<T extends StoredMessage>(msg: T, docIds: Set<string>): T | null {
+  const cites = msg.metadata?.citations ?? [];
+  if (!cites.some((c) => docIds.has(c.documentId))) return null;
+  return {
+    ...msg,
+    parts: [{ type: "text", text: REMOVED_NOTE }],
+    metadata: { ...msg.metadata, citations: [] },
+  };
+}
