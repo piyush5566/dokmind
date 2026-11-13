@@ -54,7 +54,7 @@ function ChatWindow({ sessionId, initial }: { sessionId: string; initial: DocMes
         api: "/api/chat",
         headers: async () => ({ Authorization: `Bearer ${await getAccessToken()}` }),
         body: { sessionId },
-        prepareSendMessagesRequest: ({ messages, body, headers }) => ({ headers, body: { ...body, sessionId, message: messages.at(-1) } }),
+        prepareSendMessagesRequest: ({ messages, body, headers }) => ({ ...(headers ? { headers } : {}), body: { ...body, sessionId, message: messages.at(-1) } }),
       }),
     [sessionId],
   );
