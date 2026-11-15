@@ -78,6 +78,7 @@ function LocalDocs() {
                 {d.status === "processing" && <span className="text-muted-foreground">{progress[d.id] ?? "Processing…"}</span>}
                 {d.status === "failed" && <span className="text-destructive">Failed: {d.error}</span>}
                 <ExpiryBadge date={d.expiry} />
+                {d.localOnly && <span className="rounded-full bg-success/15 px-2 py-0.5 text-success">Local only</span>}
               </div>
             </Link>
           ))}

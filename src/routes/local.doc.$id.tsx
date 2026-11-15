@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/local/doc/$id")({
@@ -44,6 +45,20 @@ function LocalDoc() {
     await processLocal({ ...doc, status: "processing" }, data.file.blob, setBusy); setBusy("");
     qc.invalidateQueries();
   };
+  const setLocalOnly = async (v: boolean) => {
+    await ldb.put("docs", { ...doc, localOnly: v }); qc.invalidateQueries();
+    toast.success(v ? "This document will never be sent to Cloud AI or DocMind Cloud" : "Cloud steps may now use this document");
+  };
+  const moveToCloud = async () => {
+    if (!data.file) return;
+    if (!confirm("Upload this file to your DocMind Cloud library? It will be stored and read in the cloud.")) return;
+    try {
+      await (await import("@/lib/routing/cloud")).uploadToCloud({ ...doc, category: form.category, expiry: form.expiry || null, notes: form.notes }, data.file.blob, setBusy);
+      setBusy("");
+      if (confirm("Copied to DocMind Cloud. Remove the copy on this device too?")) { await deleteDoc(id); qc.invalidateQueries(); navigate({ to: "/local" }); return; }
+      toast.success("Copied to DocMind Cloud");
+    } catch (e) { setBusy(""); toast.error(e instanceof Error ? e.message : "Upload failed"); }
+  };
   const remove = async () => {
     if (!confirm("Delete this document, its search data and answers that quoted it?")) return;
     await deleteDoc(id); qc.invalidateQueries(); navigate({ to: "/local" });
@@ -64,10 +79,15 @@ function LocalDoc() {
         </div>
         <div className="space-y-1.5"><Label>Expiry date</Label><Input type="date" value={form.expiry} onChange={(e) => setForm({ ...form, expiry: e.target.value })} /></div>
         <div className="space-y-1.5"><Label>Notes</Label><Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
+        <label className="flex items-start gap-3 rounded-lg border border-border p-3 text-sm">
+          <Switch checked={!!doc.localOnly} onCheckedChange={setLocalOnly} aria-label="Keep local only" />
+          <span><span className="font-medium">Keep local only</span><br /><span className="text-xs text-muted-foreground">Never sent to Cloud AI or DocMind Cloud, even when a step is set to Cloud.</span></span>
+        </label>
         <div className="flex flex-wrap gap-2">
           <Button onClick={save}>Save</Button>
           {doc.status !== "processing" && <Button variant="outline" onClick={retry}>{doc.status === "failed" ? "Retry" : "Re-read"}</Button>}
           {url && <Button variant="outline" asChild><a href={url} download={doc.name}>Download</a></Button>}
+          {!doc.localOnly && data.file && <Button variant="outline" onClick={moveToCloud} disabled={!!busy}>Move to DocMind Cloud</Button>}
           <Button variant="destructive" onClick={remove}>Delete</Button>
         </div>
       </aside>

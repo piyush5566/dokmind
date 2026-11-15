@@ -98,6 +98,18 @@ function DocumentPage() {
     if (r.status === "failed") toast.error("error" in r ? r.error : "Processing failed");
   };
 
+  const [copying, setCopying] = useState("");
+  const copyToDevice = async () => {
+    setCopying("Downloading");
+    try {
+      const { data: blob, error } = await supabase.storage.from("documents").download(doc!.file_path);
+      if (error || !blob) throw new Error(error?.message ?? "Download failed");
+      const { copyToDevice } = await import("@/lib/local/import-cloud");
+      await copyToDevice({ name: doc!.file_path.split("/").pop() ?? doc!.name, mime: doc!.mime_type, category: doc!.category, expiry: doc!.expiry_date, notes: doc!.notes }, blob, setCopying);
+      toast.success("Saved to DocMind Local on this device. Open it from Local mode.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Copy failed"); }
+    setCopying("");
+  };
   const download = async () => {
     const { data, error } = await supabase.storage.from("documents").createSignedUrl(doc!.file_path, 60, { download: true });
     if (error) { toast.error(error.message); return; }
@@ -125,6 +137,7 @@ function DocumentPage() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={download}><Download className="size-4" /> Download</Button>
+          <Button variant="outline" onClick={copyToDevice} disabled={!!copying}>{copying ? <Loader2 className="size-4 animate-spin" /> : null}{copying || "Copy to this device"}</Button>
           {mine && (
             <AlertDialog>
               <AlertDialogTrigger asChild><Button variant="outline"><Trash2 className="size-4" /> Delete</Button></AlertDialogTrigger>
