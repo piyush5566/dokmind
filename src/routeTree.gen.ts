@@ -20,6 +20,7 @@ import { Route as AuthenticatedFamilyRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticated/library'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
+import { Route as ApiAssistRouteImport } from './routes/api/assist'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as LocalIndexRouteImport } from './routes/local.index'
 import { Route as LocalChatRouteImport } from './routes/local.chat'
@@ -84,6 +85,11 @@ const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
   path: '/upload',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiAssistRoute = ApiAssistRouteImport.update({
+  id: '/api/assist',
+  path: '/api/assist',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/library': typeof AuthenticatedLibraryRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/upload': typeof AuthenticatedUploadRoute
+  '/api/assist': typeof ApiAssistRoute
   '/api/chat': typeof ApiChatRoute
   '/local/chat': typeof LocalChatRoute
   '/local/settings': typeof LocalSettingsRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/library': typeof AuthenticatedLibraryRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/upload': typeof AuthenticatedUploadRoute
+  '/api/assist': typeof ApiAssistRoute
   '/api/chat': typeof ApiChatRoute
   '/local/chat': typeof LocalChatRoute
   '/local/settings': typeof LocalSettingsRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/_authenticated/library': typeof AuthenticatedLibraryRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
+  '/api/assist': typeof ApiAssistRoute
   '/api/chat': typeof ApiChatRoute
   '/local/chat': typeof LocalChatRoute
   '/local/settings': typeof LocalSettingsRoute
@@ -209,6 +218,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/settings'
     | '/upload'
+    | '/api/assist'
     | '/api/chat'
     | '/local/chat'
     | '/local/settings'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/settings'
     | '/upload'
+    | '/api/assist'
     | '/api/chat'
     | '/local/chat'
     | '/local/settings'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/_authenticated/library'
     | '/_authenticated/settings'
     | '/_authenticated/upload'
+    | '/api/assist'
     | '/api/chat'
     | '/local/chat'
     | '/local/settings'
@@ -267,6 +279,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   LocalRoute: typeof LocalRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiAssistRoute: typeof ApiAssistRoute
   ApiChatRoute: typeof ApiChatRoute
 }
 
@@ -348,6 +361,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/upload'
       preLoaderRoute: typeof AuthenticatedUploadRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/assist': {
+      id: '/api/assist'
+      path: '/api/assist'
+      fullPath: '/api/assist'
+      preLoaderRoute: typeof ApiAssistRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
       id: '/api/chat'
@@ -475,6 +495,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   LocalRoute: LocalRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiAssistRoute: ApiAssistRoute,
   ApiChatRoute: ApiChatRoute,
 }
 export const routeTree = rootRouteImport

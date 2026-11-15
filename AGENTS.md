@@ -37,4 +37,4 @@ use the editor.
 - Embeddings are 3072-dim gemini-embedding-2 stored as vector and indexed via halfvec HNSW; never mix models in one column.
 - Any change that can remove someone's access to a document (unshare, category change/unshare, member removal/leave, delete) must call `syncChatAccess`/`deleteDocuments` in `src/lib/privacy.server.ts`, because saved chat answers embed quoted source text.
 - `/api/chat` trusts only the new user message text from the browser and rebuilds history from saved messages; saved messages are insert/delete-only so citations can't be forged.
-- Local edition lives in `src/lib/local/` and `/local/*` routes (ssr:false, IndexedDB, user's OpenAI-compatible model server); it must never import Supabase or cloud AI modules so on-device data can't leak to the cloud.
+- Local edition lives in `src/lib/local/` and `/local/*` routes (ssr:false, IndexedDB, user's OpenAI-compatible model server); it must never statically import Supabase or cloud AI modules; Cloud AI steps go only through the lazy-loaded `src/lib/routing/cloud.ts` → stateless `/api/assist` (persists nothing), so All-local mode loads no cloud code.

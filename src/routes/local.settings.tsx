@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { DEFAULT_AI, getAiSettings, saveAiSettings, testConnection, type LocalAiSettings } from "@/lib/local/ai";
+import { type Where, DEFAULT_AI, getAiSettings, saveAiSettings, testConnection, type LocalAiSettings } from "@/lib/local/ai";
 import { db, exportAll, importAll } from "@/lib/local/db";
 import { decryptBytes, encryptBytes } from "@/lib/local/backup";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,18 @@ function LocalSettings() {
   const [status, setStatus] = useState("");
   const [pass, setPass] = useState("");
   useEffect(() => setS(getAiSettings()), []);
-  const field = (k: keyof LocalAiSettings, label: string, hint: string) => (
+  const pick = (k: "readWith" | "embedWith" | "chatWith", label: string, leaves: string) => (
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      <div className="flex gap-2">
+        {(["local", "cloud"] as Where[]).map((w) => (
+          <Button key={w} size="sm" variant={s[k] === w ? "default" : "outline"} onClick={() => { const n = { ...s, [k]: w }; setS(n); saveAiSettings(n); }}>{w === "local" ? "Your AI" : "DocMind Cloud AI"}</Button>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">What leaves my device: {s[k] === "cloud" ? leaves : "nothing."}</p>
+    </div>
+  );
+  const field = (k: "endpoint" | "chatModel" | "embedModel" | "visionModel", label: string, hint: string) => (
     <div className="space-y-1.5"><Label>{label}</Label><Input value={s[k]} onChange={(e) => setS({ ...s, [k]: e.target.value })} /><p className="text-xs text-muted-foreground">{hint}</p></div>
   );
   const test = async () => {
@@ -53,6 +64,13 @@ function LocalSettings() {
         <div className="flex gap-2"><Button onClick={() => { saveAiSettings(s); toast.success("Saved"); }}>Save</Button><Button variant="outline" onClick={test}>Test connection</Button></div>
         {status && <p className="text-sm">{status}</p>}
       </section>
+      <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+        <h2 className="text-xl font-semibold">Choose what uses the cloud</h2>
+        <p className="text-sm text-muted-foreground">Your files, search data and chats always stay on this device. Cloud AI needs you to be signed in to DocMind Cloud in this browser, uses your daily AI usage, and stores nothing.</p>
+        {pick("readWith", "Reading scans and photos", "page images of scans and photos (text-based PDFs and Word files are still read on the device).")}
+        {pick("embedWith", "Building search data", "document text and your questions. Switching means re-reading documents to rebuild search.")}
+        {pick("chatWith", "Answering questions", "your question, recent chat and the matching passages.")}
+      </section>
       <section className="space-y-3 rounded-xl border border-border bg-card p-5">
         <h2 className="text-xl font-semibold">Backup</h2>
         <p className="text-sm text-muted-foreground">Backups are encrypted with your passphrase. If you forget it, the backup can't be opened.</p>
@@ -64,7 +82,7 @@ function LocalSettings() {
       </section>
       <section className="space-y-2 rounded-xl border border-destructive/30 bg-card p-5">
         <h2 className="text-xl font-semibold">Privacy</h2>
-        <p className="text-sm text-muted-foreground">Nothing in Local mode is sent to DocMind's servers. Document text and questions go only to the AI address above.</p>
+        <p className="text-sm text-muted-foreground">With every step set to Your AI, nothing is sent to DocMind's servers. Steps set to DocMind Cloud AI send only what's listed above, and nothing is stored there.</p>
         <Button variant="destructive" onClick={wipe}>Delete all local data</Button>
       </section>
     </div>
