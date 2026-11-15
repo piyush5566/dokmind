@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { CATEGORIES } from "@/lib/docs";
 import { ldb, deleteDoc } from "@/lib/local/db";
 import { processLocal } from "@/lib/local/extract";
+import { DESKTOP } from "@/lib/edition";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -83,7 +84,7 @@ export function LocalDoc() {
           <Button onClick={save}>Save</Button>
           {doc.status !== "processing" && <Button variant="outline" onClick={retry}>{doc.status === "failed" ? "Retry" : "Re-read"}</Button>}
           {url && <Button variant="outline" asChild><a href={url} download={doc.name}>Download</a></Button>}
-          {!doc.localOnly && data.file && <Button variant="outline" onClick={moveToCloud} disabled={!!busy}>Move to DocMind Cloud</Button>}
+          {!DESKTOP && !doc.localOnly && data.file && <Button variant="outline" onClick={moveToCloud} disabled={!!busy}>Move to DocMind Cloud</Button>}
           <Button variant="destructive" onClick={remove}>Delete</Button>
         </div>
       </aside>
