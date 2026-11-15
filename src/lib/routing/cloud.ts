@@ -66,6 +66,8 @@ export async function uploadToCloud(doc: { name: string; mime: string; size: num
     size_bytes: doc.size, expiry_date: doc.expiry, notes: doc.notes || null, is_shared: false,
   });
   if (ins.error) { await supabase.storage.from("documents").remove([path]); throw new Error(ins.error.message); }
+  // Inline env check so the desktop build drops server-function code entirely.
+  if (import.meta.env.VITE_DESKTOP === "1") throw new Error("Moving files to DocMind Cloud is available in the web version.");
   const { processDocument } = await import("@/lib/ingest.functions");
   for (let i = 0; i < 30; i++) {
     onProgress?.("Reading in DocMind Cloud");

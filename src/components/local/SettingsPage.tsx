@@ -8,6 +8,7 @@ import { decryptBytes, encryptBytes } from "@/lib/local/backup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { APP_VERSION, DESKTOP } from "@/lib/edition";
 
 
 export function LocalSettings() {
@@ -77,6 +78,7 @@ export function LocalSettings() {
       <section className="space-y-4 rounded-xl border border-border bg-card p-5">
         <h2 className="text-xl font-semibold">Choose what uses the cloud</h2>
         <p className="text-sm text-muted-foreground">Your files, search data and chats always stay on this device. Cloud AI needs you to be signed in to DocMind Cloud in this browser, uses your daily AI usage, and stores nothing.</p>
+        {DESKTOP && <CloudSignIn />}
         {pick("readWith", "Reading scans and photos", "page images of scans and photos (text-based PDFs and Word files are still read on the device).")}
         <p className="text-xs text-muted-foreground">Chat history and files always stay on this device in Local mode. To keep a file in the cloud instead, open it and choose Move to DocMind Cloud. Documents marked Keep local only skip every Cloud step.</p>
         {pick("embedWith", "Building search data", "document text and your questions. Switching means re-reading documents to rebuild search.")}
@@ -108,6 +110,38 @@ export function LocalSettings() {
         <p className="text-sm text-muted-foreground">With every step set to Your AI, nothing is sent to DocMind's servers. Steps set to DocMind Cloud AI send only what's listed above, and nothing is stored there.</p>
         <Button variant="destructive" onClick={wipe}>Delete all local data</Button>
       </section>
+      {DESKTOP && <p className="text-xs text-muted-foreground">DocMind Local desktop app, version {APP_VERSION}. To update, install the newest version over this one; your data stays.</p>}
     </div>
+  );
+}
+
+/** Desktop only: sign in to DocMind Cloud with email and password, used only for steps set to DocMind Cloud AI. */
+function CloudSignIn() {
+  const [email, setEmail] = useState<string | null>(null);
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [busy, setBusy] = useState(false);
+  const cloud = () => import("@/lib/routing/cloud");
+  useEffect(() => { cloud().then((c) => c.cloudEmail()).then(setEmail).catch(() => setEmail(null)); }, []);
+  const signIn = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true);
+    try { const c = await cloud(); await c.signInCloud(form.email, form.password); setEmail(await c.cloudEmail()); setForm({ email: "", password: "" }); toast.success("Signed in to DocMind Cloud"); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Sign-in failed"); }
+    setBusy(false);
+  };
+  if (email) return (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-sm">
+      <span>Signed in to DocMind Cloud as <span className="font-medium">{email}</span></span>
+      <Button size="sm" variant="outline" className="ml-auto" onClick={async () => { await (await cloud()).signOutCloud(); setEmail(null); }}>Sign out</Button>
+    </div>
+  );
+  return (
+    <form onSubmit={signIn} className="space-y-2 rounded-lg border border-border p-3">
+      <p className="text-sm">Sign in to DocMind Cloud to use the cloud for the steps below. Not needed if every step uses Your AI.</p>
+      <div className="flex flex-wrap gap-2">
+        <Input type="email" aria-label="Cloud email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="max-w-56" />
+        <Input type="password" aria-label="Cloud password" placeholder="Password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="max-w-56" />
+        <Button type="submit" size="sm" disabled={busy || !form.email || !form.password}>{busy ? "Signing in…" : "Sign in"}</Button>
+      </div>
+    </form>
   );
 }
