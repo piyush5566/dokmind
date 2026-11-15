@@ -38,3 +38,7 @@ use the editor.
 - Any change that can remove someone's access to a document (unshare, category change/unshare, member removal/leave, delete) must call `syncChatAccess`/`deleteDocuments` in `src/lib/privacy.server.ts`, because saved chat answers embed quoted source text.
 - `/api/chat` trusts only the new user message text from the browser and rebuilds history from saved messages; saved messages are insert/delete-only so citations can't be forged.
 - Local edition lives in `src/lib/local/` and `/local/*` routes (ssr:false, IndexedDB, user's OpenAI-compatible model server); it must never statically import Supabase or cloud AI modules; Cloud AI steps go only through the lazy-loaded `src/lib/routing/cloud.ts` → stateless `/api/assist` (persists nothing), so All-local mode loads no cloud code.
+- Local edition storage goes only through `ldb` in `src/lib/local/db.ts`, which transparently encrypts rows when the passphrase lock (`vault.ts`, in-memory key) is on; never open IndexedDB directly.
+- Documents with `localOnly` must bypass every cloud step (`readerFor`/`embedId`/`embedAny` take the flag; chat filters them when answering via cloud).
+- Service worker is registered only from `src/lib/pwa.ts`, guarded by `pwa-guard.ts` (no dev/iframe/preview hosts); precache stays tiny because code-highlighting grammars are ~15 MB, other files are runtime-cached.
+- Desktop app is `electron/main.cjs` wrapping the published `/local` URL (persistent partition, localhost CORS for model servers); package it outside the project, never add electron to project deps.
