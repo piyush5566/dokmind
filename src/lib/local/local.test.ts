@@ -32,3 +32,33 @@ describe("backup encryption", () => {
     await expect(decryptBytes(blob, "nope")).rejects.toThrow("Wrong passphrase");
   });
 });
+
+import { swAllowed } from "../pwa-guard";
+import { readerFor, embedId, DEFAULT_AI, CLOUD_EMBED_ID } from "./ai";
+describe("offline app registration", () => {
+  it("never registers in Lovable previews, dev or iframes", () => {
+    expect(swAllowed("https://id-preview--abc.lovable.app/local", false, true)).toBe(false);
+    expect(swAllowed("https://x.lovableproject.com/", false, true)).toBe(false);
+    expect(swAllowed("https://pixel-perfect-prompt-543.lovable.app/local", false, false)).toBe(false);
+    expect(swAllowed("https://pixel-perfect-prompt-543.lovable.app/local", true, true)).toBe(false);
+    expect(swAllowed("https://pixel-perfect-prompt-543.lovable.app/local?sw=off", false, true)).toBe(false);
+  });
+  it("registers on the published site", () => {
+    expect(swAllowed("https://pixel-perfect-prompt-543.lovable.app/local", false, true)).toBe(true);
+  });
+});
+describe("keep local only", () => {
+  const cloud = { ...DEFAULT_AI, readWith: "cloud" as const, embedWith: "cloud" as const, chatWith: "cloud" as const };
+  it("local-only documents never use cloud reading", () => {
+    expect(readerFor(cloud, true)).toBe("device");
+    expect(readerFor({ ...cloud, visionModel: "llava" }, true)).toBe("local");
+    expect(readerFor(cloud, false)).toBe("cloud");
+  });
+  it("local-only documents never use cloud search data", () => {
+    expect(embedId(cloud, true)).toBe(DEFAULT_AI.embedModel);
+    expect(embedId(cloud, false)).toBe(CLOUD_EMBED_ID);
+  });
+  it("falls back to the built-in reader when no vision model is set", () => {
+    expect(readerFor(DEFAULT_AI)).toBe("device");
+  });
+});

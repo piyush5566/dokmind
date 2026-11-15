@@ -1,8 +1,10 @@
 /** OpenAI-compatible client for a user-run model server (Ollama, LM Studio, llama.cpp). Never talks to the cloud. */
 export type Where = "local" | "cloud";
-export type LocalAiSettings = { endpoint: string; chatModel: string; embedModel: string; visionModel: string; readWith: Where; embedWith: Where; chatWith: Where };
+/** "device" = built-in OCR in the browser (no AI server needed). */
+export type ReadWith = Where | "device";
+export type LocalAiSettings = { endpoint: string; chatModel: string; embedModel: string; visionModel: string; ocrLangs: string; readWith: ReadWith; embedWith: Where; chatWith: Where };
 const KEY = "docmind-local-ai";
-export const DEFAULT_AI: LocalAiSettings = { endpoint: "http://localhost:11434", chatModel: "llama3.2", embedModel: "nomic-embed-text", visionModel: "", readWith: "local", embedWith: "local", chatWith: "local" };
+export const DEFAULT_AI: LocalAiSettings = { endpoint: "http://localhost:11434", chatModel: "llama3.2", embedModel: "nomic-embed-text", visionModel: "", ocrLangs: "eng", readWith: "local", embedWith: "local", chatWith: "local" };
 
 export function getAiSettings(): LocalAiSettings {
   try { return { ...DEFAULT_AI, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return DEFAULT_AI; }
@@ -79,12 +81,21 @@ export async function testConnection(s: LocalAiSettings) {
 const cloud = () => import("../routing/cloud");
 export const CLOUD_EMBED_ID = "cloud:gemini-embedding-2";
 /** Tag stored per document so vectors from different models are never mixed. */
-export const embedId = (s = getAiSettings()) => (s.embedWith === "cloud" ? CLOUD_EMBED_ID : s.embedModel);
-export async function embedAny(texts: string[], s = getAiSettings()) {
-  return s.embedWith === "cloud" ? (await cloud()).embedCloud(texts) : embedLocal(texts, s);
+/** Documents marked "Keep local only" never use a cloud step. */
+export const embedId = (s = getAiSettings(), localOnly = false) => (s.embedWith === "cloud" && !localOnly ? CLOUD_EMBED_ID : s.embedModel);
+export async function embedAny(texts: string[], s = getAiSettings(), localOnly = false) {
+  return s.embedWith === "cloud" && !localOnly ? (await cloud()).embedCloud(texts) : embedLocal(texts, s);
 }
-export async function readAny(dataUrl: string, s = getAiSettings()) {
-  return s.readWith === "cloud" ? (await cloud()).readCloud(dataUrl) : visionTranscribe(dataUrl, s);
+export function readerFor(s: LocalAiSettings, localOnly = false): ReadWith {
+  if (s.readWith === "cloud" && localOnly) return s.visionModel ? "local" : "device";
+  if (s.readWith === "local" && !s.visionModel) return "device";
+  return s.readWith;
+}
+export async function readAny(dataUrl: string, s = getAiSettings(), localOnly = false) {
+  const r = readerFor(s, localOnly);
+  if (r === "cloud") return (await cloud()).readCloud(dataUrl);
+  if (r === "device") return (await import("./ocr")).ocrImage(dataUrl, s.ocrLangs);
+  return visionTranscribe(dataUrl, s);
 }
 export async function* chatAny(messages: { role: string; content: string }[], signal?: AbortSignal, s = getAiSettings()) {
   if (s.chatWith === "cloud") yield* (await cloud()).chatCloud(messages, signal);

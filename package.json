@@ -80,6 +80,7 @@
     "streamdown": "^2.7.1",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.1",
+    "tesseract.js": "^7.0.0",
     "tw-animate-css": "^1.3.4",
     "use-stick-to-bottom": "^1.1.6",
     "vaul": "^1.1.2",
@@ -110,6 +111,8 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
     "vite": "8.1.5",
-    "vitest": "^4.1.10"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^4.1.10",
+    "workbox-window": "^7.4.1"
   }
 }

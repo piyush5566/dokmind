@@ -1,9 +1,9 @@
 import { chunkText } from "./retrieval";
-import { db, type LocalDoc } from "./db";
+import { ldb, type LocalDoc } from "./db";
 import { embedAny, embedId, getAiSettings, readAny } from "./ai";
 import { MAX_PAGES } from "../docs";
 
-async function pdfPages(file: Blob, onPage: (n: number, total: number) => void) {
+async function pdfPages(file: Blob, onPage: (n: number, total: number) => void, localOnly: boolean) {
   const pdfjs = await import("pdfjs-dist");
   const worker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
@@ -19,7 +19,7 @@ async function pdfPages(file: Blob, onPage: (n: number, total: number) => void) 
       const vp = page.getViewport({ scale: 2 });
       const canvas = document.createElement("canvas"); canvas.width = vp.width; canvas.height = vp.height;
       await page.render({ canvas, canvasContext: canvas.getContext("2d")!, viewport: vp }).promise;
-      text = await readAny(canvas.toDataURL("image/jpeg", 0.85));
+      text = await readAny(canvas.toDataURL("image/jpeg", 0.85), undefined, localOnly);
     }
     pages.push(text);
   }
@@ -38,11 +38,10 @@ const toDataUrl = (b: Blob) => new Promise<string>((r, j) => { const f = new Fil
 
 /** Reads, chunks and embeds a local document entirely on this device. */
 export async function processLocal(doc: LocalDoc, file: Blob, onProgress: (msg: string) => void) {
-  const d = await db();
   try {
     let pages: string[];
-    if (doc.mime === "application/pdf") pages = await pdfPages(file, (n, t) => onProgress(`Reading page ${n} of ${t}`));
-    else if (doc.mime.startsWith("image/")) { onProgress("Reading image"); pages = [await readAny(await toDataUrl(file))]; }
+    if (doc.mime === "application/pdf") pages = await pdfPages(file, (n, t) => onProgress(`Reading page ${n} of ${t}`), !!doc.localOnly);
+    else if (doc.mime.startsWith("image/")) { onProgress("Reading image"); pages = [await readAny(await toDataUrl(file), undefined, !!doc.localOnly)]; }
     else pages = chunkText(await docxText(file), 3000, 0);
     const pieces = pages.flatMap((t, i) => chunkText(t).map((c) => ({ page: i + 1, content: c })));
     if (!pieces.length) throw new Error("No readable text found");
@@ -50,14 +49,12 @@ export async function processLocal(doc: LocalDoc, file: Blob, onProgress: (msg: 
     const s = getAiSettings();
     // If the search model is unavailable, keep keyword search working and re-read later for vectors.
     let vecs: (number[] | undefined)[] = [];
-    let embedModel: string | undefined = embedId(s);
-    try { vecs = await embedAny(pieces.map((p) => `[${doc.name}, page ${p.page}]\n${p.content}`), s); } catch { embedModel = undefined; }
-    const tx = d.transaction("chunks", "readwrite");
-    for (const k of await tx.store.index("byDoc").getAllKeys(doc.id)) await tx.store.delete(k);
-    for (const [i, p] of pieces.entries()) await tx.store.put({ id: `${doc.id}:${i}`, documentId: doc.id, page: p.page, content: p.content, embedding: vecs[i] });
-    await tx.done;
-    await d.put("docs", { ...doc, status: "ready", pages: pages.length, embedModel, error: embedModel ? undefined : "Search model unavailable — keyword search only. Re-read after setting up your AI." });
+    let embedModel: string | undefined = embedId(s, !!doc.localOnly);
+    try { vecs = await embedAny(pieces.map((p) => `[${doc.name}, page ${p.page}]\n${p.content}`), s, !!doc.localOnly); } catch { embedModel = undefined; }
+    for (const k of await ldb.chunkKeysOf(doc.id)) await ldb.del("chunks", k);
+    for (const [i, p] of pieces.entries()) await ldb.put("chunks", { id: `${doc.id}:${i}`, documentId: doc.id, page: p.page, content: p.content, embedding: vecs[i] });
+    await ldb.put("docs", { ...((await ldb.get("docs", doc.id)) ?? doc), status: "ready", pages: pages.length, embedModel, error: embedModel ? undefined : "Search model unavailable — keyword search only. Re-read after setting up your AI." });
   } catch (e) {
-    await d.put("docs", { ...doc, status: "failed", error: e instanceof Error ? e.message : "Processing failed" });
+    await ldb.put("docs", { ...((await ldb.get("docs", doc.id)) ?? doc), status: "failed", error: e instanceof Error ? e.message : "Processing failed" });
   }
 }

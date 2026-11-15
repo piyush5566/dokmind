@@ -1,4 +1,4 @@
-import { db, listDocs, type LocalMsg } from "./db";
+import { ldb, listDocs, type LocalMsg } from "./db";
 import { embedAny, embedId, getAiSettings, chatAny } from "./ai";
 import { searchChunks } from "./retrieval";
 import { detectCategories, mentionsExpiry, validCitationNumbers, type Citation } from "../docs";
@@ -6,19 +6,21 @@ import { detectCategories, mentionsExpiry, validCitationNumbers, type Citation }
 const uid = () => crypto.randomUUID();
 
 export async function askLocal(sessionId: string, question: string, onDelta: (t: string, cites: Citation[]) => void, signal?: AbortSignal): Promise<LocalMsg> {
-  const d = await db();
   const s = getAiSettings();
   const now = () => new Date().toISOString();
   const userMsg: LocalMsg = { id: uid(), sessionId, role: "user", text: question.slice(0, 4000), citations: [], createdAt: now() };
-  await d.put("messages", userMsg);
-  const sess = await d.get("sessions", sessionId);
-  await d.put("sessions", { id: sessionId, title: sess && sess.title !== "New conversation" ? sess.title : question.slice(0, 60), updatedAt: now() });
+  await ldb.put("messages", userMsg);
+  const sess = await ldb.get("sessions", sessionId);
+  await ldb.put("sessions", { id: sessionId, title: sess && sess.title !== "New conversation" ? sess.title : question.slice(0, 60), updatedAt: now() });
 
-  const history = (await d.getAllFromIndex("messages", "bySession", sessionId)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-20);
-  const docs = await listDocs();
+  const history = (await ldb.messagesOf(sessionId)).slice(-20);
+  const all = await listDocs();
+  // Documents marked "Keep local only" are never sent to Cloud AI.
+  const docs = s.chatWith === "cloud" ? all.filter((x) => !x.localOnly) : all;
+  const hidden = all.length - docs.length;
   const docMap = new Map(docs.map((x) => [x.id, x]));
   // Only use vectors built by the current embedding model; others fall back to keyword search.
-  const chunks = (await d.getAll("chunks")).map((c) => (docMap.get(c.documentId)?.embedModel === embedId(s) ? c : { ...c, embedding: undefined }));
+  const chunks = (await ldb.getAll("chunks")).filter((c) => docMap.has(c.documentId)).map((c) => (docMap.get(c.documentId)?.embedModel === embedId(s) ? c : { ...c, embedding: undefined }));
   const recent = history.filter((m) => m.role === "user").slice(-3).map((m) => m.text).join("\n");
   let qv: number[] | null = null;
   if (chunks.some((c) => c.embedding)) qv = (await embedAny([recent.slice(-6000)], s))[0] ?? null;
@@ -44,7 +46,8 @@ export async function askLocal(sessionId: string, question: string, onDelta: (t:
 
   let text = "";
   if (!citations.length) {
-    text = docs.length ? "I couldn't find this in your documents. Try rephrasing, or check that the document finished processing." : "You haven't added any documents on this device yet.";
+    text = docs.length ? "I couldn't find this in your documents. Try rephrasing, or check that the document finished processing." : all.length ? "" : "You haven't added any documents on this device yet.";
+    if (hidden) text = (text ? text + " " : "") + `${hidden} document(s) marked "Keep local only" were not searched because Answering questions is set to DocMind Cloud AI.`;
     onDelta(text, []);
   } else {
     const system = `You are DocMind, a careful assistant that answers ONLY from the user's own documents provided below as numbered sources. Today is ${new Date().toISOString().slice(0, 10)}.
@@ -60,6 +63,6 @@ ${blocks.join("\n\n")}`;
   }
   const used = validCitationNumbers(text, citations.map((c) => c.n));
   const msg: LocalMsg = { id: uid(), sessionId, role: "assistant", text, citations: citations.filter((c) => used.includes(c.n)), createdAt: now(), ai: citations.length ? s.chatWith : "local" };
-  await d.put("messages", msg);
+  await ldb.put("messages", msg);
   return msg;
 }
