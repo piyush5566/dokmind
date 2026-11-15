@@ -33,7 +33,7 @@ describe("backup encryption", () => {
   });
 });
 
-import { swAllowed } from "../pwa";
+import { swAllowed } from "../pwa-guard";
 import { readerFor, embedId, DEFAULT_AI, CLOUD_EMBED_ID } from "./ai";
 describe("offline app registration", () => {
   it("never registers in Lovable previews, dev or iframes", () => {
