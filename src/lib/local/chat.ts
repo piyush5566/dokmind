@@ -59,7 +59,7 @@ ${blocks.join("\n\n")}`;
     for await (const t of chatAny(msgs, signal, s)) { text += t; onDelta(text, citations); }
   }
   const used = validCitationNumbers(text, citations.map((c) => c.n));
-  const msg: LocalMsg = { id: uid(), sessionId, role: "assistant", text, citations: citations.filter((c) => used.includes(c.n)), createdAt: now() };
+  const msg: LocalMsg = { id: uid(), sessionId, role: "assistant", text, citations: citations.filter((c) => used.includes(c.n)), createdAt: now(), ai: citations.length ? s.chatWith : "local" };
   await d.put("messages", msg);
   return msg;
 }

@@ -69,7 +69,7 @@ function LocalChat() {
           {msgs.length === 0 && !draft && <p className="text-sm text-muted-foreground">Ask anything about your documents, e.g. "When does my passport expire?"</p>}
           {msgs.map((m) => m.role === "user"
             ? <p key={m.id} className="ml-auto max-w-[80%] rounded-xl bg-primary px-4 py-2 text-primary-foreground">{m.text}</p>
-            : <Answer key={m.id} text={m.text} cites={m.citations} />)}
+            : <Answer key={m.id} text={m.text} cites={m.citations} ai={m.ai} />)}
           {draft && <Answer text={draft.text || "Thinking…"} cites={draft.cites} />}
           {error && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
         </div>
@@ -82,10 +82,10 @@ function LocalChat() {
   );
 }
 
-function Answer({ text, cites }: { text: string; cites: Citation[] }) {
+function Answer({ text, cites, ai = "local" }: { text: string; cites: Citation[]; ai?: "local" | "cloud" }) {
   return (
     <div className="max-w-[90%] space-y-2">
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Cpu className="size-3" /> Local AI</span>
+      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Cpu className="size-3" /> {ai === "cloud" ? "Cloud AI used" : "Local AI"}</span>
       <Cited text={text} cites={cites} />
       {cites.filter((c) => text.includes(`[${c.n}]`)).map((c) => (
         <Link key={c.n} to="/local/doc/$id" params={{ id: c.documentId }} search={{ page: c.page ?? undefined }} className="block rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground hover:bg-muted">
