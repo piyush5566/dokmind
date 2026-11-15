@@ -82,7 +82,7 @@ function LocalChat() {
   );
 }
 
-function Answer({ text, cites, ai = "local" }: { text: string; cites: Citation[]; ai?: "local" | "cloud" }) {
+function Answer({ text, cites, ai = "local" }: { text: string; cites: Citation[]; ai?: "local" | "cloud" | undefined }) {
   return (
     <div className="max-w-[90%] space-y-2">
       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Cpu className="size-3" /> {ai === "cloud" ? "Cloud AI used" : "Local AI"}</span>
