@@ -36,8 +36,10 @@ function Index() {
           Upload passports, Aadhaar, insurance, medical reports and land records. Ask in plain words — every answer points to the exact document and page.
         </p>
         <div className="mt-8 flex gap-3">
-          <Button size="lg" asChild><Link to="/auth" search={{ redirect: undefined, mode: "signup" }}>Create your vault</Link></Button>
+          <Button size="lg" asChild><Link to="/auth" search={{ redirect: undefined, mode: "signup" }}>Use DocMind Cloud</Link></Button>
+          <Button size="lg" variant="outline" asChild><Link to="/local">Use DocMind Local (private)</Link></Button>
         </div>
+        <p className="mt-3 max-w-xl text-sm text-muted-foreground">Cloud: sign in, share with family. Local: no account — files, search data and chats stay on your device, answered by AI on your own computer.</p>
         <div className="mt-16 max-w-2xl rounded-2xl border border-border bg-card p-6 shadow-soft">
           <p className="text-sm text-muted-foreground">You asked</p>
           <p className="mt-1 font-medium">When does my passport expire?</p>
