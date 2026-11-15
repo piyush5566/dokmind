@@ -29,3 +29,28 @@ export async function* chatCloud(messages: { role: string; content: string }[], 
   const reader = res.body!.getReader(); const dec = new TextDecoder();
   for (;;) { const { done, value } = await reader.read(); if (done) break; yield dec.decode(value, { stream: true }); }
 }
+
+/** Copies a local document into the user's DocMind Cloud library and reads it there. */
+export async function uploadToCloud(doc: { name: string; mime: string; size: number; category: string; expiry: string | null; notes: string }, blob: Blob, onProgress?: (msg: string) => void) {
+  const { data } = await supabase.auth.getSession();
+  const uid = data.session?.user.id;
+  if (!uid) throw new Error("Sign in to DocMind Cloud first (home page → Sign in), then try again.");
+  const id = crypto.randomUUID();
+  const path = `${uid}/${id}/${doc.name.replace(/[^\w.\-]+/g, "_").slice(-120)}`;
+  onProgress?.("Uploading");
+  const up = await supabase.storage.from("documents").upload(path, blob, { contentType: doc.mime });
+  if (up.error) throw new Error(up.error.message);
+  const ins = await supabase.from("documents").insert({
+    id, owner_id: uid, name: doc.name.replace(/\.[^.]+$/, ""), category: doc.category as never, file_path: path, mime_type: doc.mime,
+    size_bytes: doc.size, expiry_date: doc.expiry, notes: doc.notes || null, is_shared: false,
+  });
+  if (ins.error) { await supabase.storage.from("documents").remove([path]); throw new Error(ins.error.message); }
+  const { processDocument } = await import("@/lib/ingest.functions");
+  for (let i = 0; i < 30; i++) {
+    onProgress?.("Reading in DocMind Cloud");
+    const r = await processDocument({ data: { documentId: id } });
+    if (r.status === "failed") throw new Error("error" in r && r.error ? String(r.error) : "Cloud processing failed");
+    if (r.status !== "processing") break;
+  }
+  return id;
+}
