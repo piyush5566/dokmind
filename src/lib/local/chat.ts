@@ -1,0 +1,65 @@
+import { db, listDocs, type LocalMsg } from "./db";
+import { embedLocal, getAiSettings, streamChat } from "./ai";
+import { searchChunks } from "./retrieval";
+import { detectCategories, mentionsExpiry, validCitationNumbers, type Citation } from "../docs";
+
+const uid = () => crypto.randomUUID();
+
+export async function askLocal(sessionId: string, question: string, onDelta: (t: string, cites: Citation[]) => void, signal?: AbortSignal): Promise<LocalMsg> {
+  const d = await db();
+  const s = getAiSettings();
+  const now = () => new Date().toISOString();
+  const userMsg: LocalMsg = { id: uid(), sessionId, role: "user", text: question.slice(0, 4000), citations: [], createdAt: now() };
+  await d.put("messages", userMsg);
+  const sess = await d.get("sessions", sessionId);
+  await d.put("sessions", { id: sessionId, title: sess && sess.title !== "New conversation" ? sess.title : question.slice(0, 60), updatedAt: now() });
+
+  const history = (await d.getAllFromIndex("messages", "bySession", sessionId)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-20);
+  const docs = await listDocs();
+  const docMap = new Map(docs.map((x) => [x.id, x]));
+  // Only use vectors built by the current embedding model; others fall back to keyword search.
+  const chunks = (await d.getAll("chunks")).map((c) => (docMap.get(c.documentId)?.embedModel === s.embedModel ? c : { ...c, embedding: undefined }));
+  const recent = history.filter((m) => m.role === "user").slice(-3).map((m) => m.text).join("\n");
+  let qv: number[] | null = null;
+  if (chunks.some((c) => c.embedding)) qv = (await embedLocal([recent.slice(-6000)], s))[0] ?? null;
+  const hits = searchChunks(question, qv, chunks);
+
+  const cats = detectCategories(question);
+  const wantExpiry = mentionsExpiry(question);
+  const detail = docs.filter((x) => cats.includes(x.category as never) || (wantExpiry && x.expiry)).slice(0, 8);
+  const citations: Citation[] = [];
+  const blocks: string[] = [];
+  for (const h of hits) {
+    const doc = docMap.get(h.documentId); if (!doc) continue;
+    const n = citations.length + 1;
+    citations.push({ n, kind: "passage", documentId: doc.id, documentName: doc.name, category: doc.category, page: h.page, snippet: h.content.slice(0, 280) });
+    blocks.push(`[${n}] Document: "${doc.name}" (${doc.category}), page ${h.page}\n${h.content}`);
+  }
+  for (const x of detail) {
+    const n = citations.length + 1;
+    const info = `Category: ${x.category}; Added: ${x.createdAt.slice(0, 10)}; Expiry date: ${x.expiry ?? "not set"}${x.notes ? `; Notes: ${x.notes}` : ""}`;
+    citations.push({ n, kind: "details", documentId: x.id, documentName: x.name, category: x.category, page: null, snippet: info });
+    blocks.push(`[${n}] Document details for "${x.name}": ${info}`);
+  }
+
+  let text = "";
+  if (!citations.length) {
+    text = docs.length ? "I couldn't find this in your documents. Try rephrasing, or check that the document finished processing." : "You haven't added any documents on this device yet.";
+    onDelta(text, []);
+  } else {
+    const system = `You are DocMind, a careful assistant that answers ONLY from the user's own documents provided below as numbered sources. Today is ${new Date().toISOString().slice(0, 10)}.
+Rules:
+- Use only facts in the sources. If they don't contain the answer, say you couldn't find it in their documents. Never guess.
+- Cite every factual sentence with the source number in square brackets, e.g. [1]. Only use numbers listed below.
+- Be concise. Quote IDs, policy numbers and dates exactly. For expiry questions, state the date and how long from today.
+
+SOURCES:
+${blocks.join("\n\n")}`;
+    const msgs = [{ role: "system", content: system }, ...history.map((m) => ({ role: m.role, content: m.text }))];
+    for await (const t of streamChat(msgs, signal, s)) { text += t; onDelta(text, citations); }
+  }
+  const used = validCitationNumbers(text, citations.map((c) => c.n));
+  const msg: LocalMsg = { id: uid(), sessionId, role: "assistant", text, citations: citations.filter((c) => used.includes(c.n)), createdAt: now() };
+  await d.put("messages", msg);
+  return msg;
+}
