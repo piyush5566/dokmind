@@ -15,6 +15,30 @@ Users pick one of two editions:
 - Backup: export or import an encrypted backup file (passphrase). This is the only way to move data between devices.
 - Optional app passphrase that encrypts local data at rest.
 
+## Mix and match: you choose what stays local
+There are three presets, and you can still change each setting on its own:
+- **All cloud:** the current app.
+- **All local:** nothing leaves the device.
+- **Hybrid:** for example, files and chats stay on the device but answers come from cloud AI, or files sit in the cloud but AI runs locally.
+
+Each of these can be set to Local or Cloud:
+1. **Files** (the originals)
+2. **Extracted text and search data**
+3. **Chat history**
+4. **Reading documents:** local OCR or local vision model, or cloud AI
+5. **Search data creation:** a local or cloud embedding model
+6. **Answering questions:** a local or cloud chat model
+
+You can also mark a single document "Keep local only". It overrides the defaults and is never uploaded or sent to cloud AI.
+
+The app explains clearly what leaves the device:
+- Each setting has a "What leaves my device" note.
+- Every chat answer shows a "Cloud AI used" or "Local AI" badge.
+- Before any local-only text would go to cloud AI, the app asks for confirmation.
+- Family sharing works only for documents stored in the cloud. Local documents show a "Not shareable" badge.
+
+Changing a setting later moves the existing data. For example, "Move my files to this device" downloads the files and then deletes the cloud copies; the reverse uploads them. You can see progress and resume if it stops.
+
 ## Known limits (shown in the app)
 - No family sharing or sync in Local mode.
 - Scanned or photo documents are read with built-in OCR (Tesseract) or a local vision model if one is installed. Quality on blurry scans is lower than in the cloud.
@@ -22,6 +46,9 @@ Users pick one of two editions:
 - Local and cloud data are kept separate. There is no automatic migration, but you can import a cloud export into Local mode.
 
 ## Technical details
+- **Routing:** a per-capability router (`src/lib/routing/`) uses the user's settings and each document's local-only flag to pick a Cloud or Local adapter for storage, extraction, embeddings, chat and history. Settings are saved on the device, and also in the user's profile when signed in. Hybrid mode needs a cloud sign-in; All-local mode doesn't.
+- **Search across both:** local and cloud passages are retrieved separately and merged with rank fusion, never by comparing raw scores. Each side keeps its own embedding model and index. Local-only passages are sent only to the local chat model unless the user confirms otherwise. Cloud chat is called through a new endpoint that receives client-supplied local passages marked as untrusted, and those passages never get stored in the cloud.
+- **Privacy rules:** existing cloud rules and syncChatAccess still apply to cloud data. A saved chat answer is stored where its least-private source lives: if it cites any local-only source, it's saved locally only.
 - **Separation:** new `src/lib/local/` module and `/local/*` routes (ssr:false, no auth gate). They never import Supabase or the cloud AI. A storage interface keeps shared UI components (DocCard, badges, chat view) backend-agnostic.
 - **Storage:** IndexedDB (via `idb`): documents with file blobs, chunks with Float32 embeddings, chat sessions/messages and reminders. Optional AES-GCM encryption via WebCrypto, with a PBKDF2-derived key.
 - **Extraction:** `pdfjs-dist` text layer per page. Pages without text fall back to `tesseract.js` (bundled worker and language data, no CDN) or to an Ollama vision model. DOCX uses the existing fflate parser. Work runs in a Web Worker with resumable per-page status.
