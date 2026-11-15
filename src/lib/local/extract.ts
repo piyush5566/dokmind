@@ -53,8 +53,8 @@ export async function processLocal(doc: LocalDoc, file: Blob, onProgress: (msg: 
     try { vecs = await embedAny(pieces.map((p) => `[${doc.name}, page ${p.page}]\n${p.content}`), s, !!doc.localOnly); } catch { embedModel = undefined; }
     for (const k of await ldb.chunkKeysOf(doc.id)) await ldb.del("chunks", k);
     for (const [i, p] of pieces.entries()) await ldb.put("chunks", { id: `${doc.id}:${i}`, documentId: doc.id, page: p.page, content: p.content, embedding: vecs[i] });
-    await ldb.put("docs", { ...doc, status: "ready", pages: pages.length, embedModel, error: embedModel ? undefined : "Search model unavailable — keyword search only. Re-read after setting up your AI." });
+    await ldb.put("docs", { ...((await ldb.get("docs", doc.id)) ?? doc), status: "ready", pages: pages.length, embedModel, error: embedModel ? undefined : "Search model unavailable — keyword search only. Re-read after setting up your AI." });
   } catch (e) {
-    await ldb.put("docs", { ...doc, status: "failed", error: e instanceof Error ? e.message : "Processing failed" });
+    await ldb.put("docs", { ...((await ldb.get("docs", doc.id)) ?? doc), status: "failed", error: e instanceof Error ? e.message : "Processing failed" });
   }
 }

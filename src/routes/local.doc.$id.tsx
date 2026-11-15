@@ -37,7 +37,7 @@ function LocalDoc() {
   const doc = data.doc;
 
   const save = async () => {
-    await ldb.put("docs", { ...doc, category: form.category, expiry: form.expiry || null, notes: form.notes });
+    await ldb.put("docs", { ...((await ldb.get("docs", id)) ?? doc), category: form.category, expiry: form.expiry || null, notes: form.notes });
     qc.invalidateQueries(); toast.success("Saved");
   };
   const retry = async () => {
@@ -46,7 +46,7 @@ function LocalDoc() {
     qc.invalidateQueries();
   };
   const setLocalOnly = async (v: boolean) => {
-    await ldb.put("docs", { ...doc, localOnly: v }); qc.invalidateQueries();
+    await ldb.put("docs", { ...((await ldb.get("docs", id)) ?? doc), localOnly: v }); qc.invalidateQueries();
     toast.success(v ? "This document will never be sent to Cloud AI or DocMind Cloud" : "Cloud steps may now use this document");
   };
   const moveToCloud = async () => {
