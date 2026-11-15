@@ -2,8 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { type Where, DEFAULT_AI, getAiSettings, saveAiSettings, testConnection, type LocalAiSettings } from "@/lib/local/ai";
-import { exportAll, importAll, wipeAll } from "@/lib/local/db";
+import { type ReadWith, DEFAULT_AI, getAiSettings, saveAiSettings, testConnection, type LocalAiSettings } from "@/lib/local/ai";
+import { disableLock, enableLock, exportAll, importAll, wipeAll } from "@/lib/local/db";
+import { lock, lockEnabled } from "@/lib/local/vault";
 import { decryptBytes, encryptBytes } from "@/lib/local/backup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,12 +18,22 @@ function LocalSettings() {
   const [status, setStatus] = useState("");
   const [pass, setPass] = useState("");
   useEffect(() => setS(getAiSettings()), []);
+  const [locked, setLocked] = useState(false);
+  const [lockPass, setLockPass] = useState("");
+  useEffect(() => setLocked(lockEnabled()), []);
+  const toggleLock = async () => {
+    try {
+      if (locked) { if (!confirm("Turn off the lock? Data on this device will be stored unencrypted.")) return; await disableLock(); setLocked(false); toast.success("Lock turned off"); return; }
+      if (lockPass.length < 8) { toast.error("Use a passphrase of at least 8 characters"); return; }
+      await enableLock(lockPass); setLockPass(""); setLocked(true); toast.success("Everything on this device is now encrypted. You'll need the passphrase each time you open DocMind Local.");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
+  };
   const pick = (k: "readWith" | "embedWith" | "chatWith", label: string, leaves: string) => (
     <div className="space-y-1.5">
       <Label>{label}</Label>
-      <div className="flex gap-2">
-        {(["local", "cloud"] as Where[]).map((w) => (
-          <Button key={w} size="sm" variant={s[k] === w ? "default" : "outline"} onClick={() => { const n = { ...s, [k]: w }; setS(n); saveAiSettings(n); }}>{w === "local" ? "Your AI" : "DocMind Cloud AI"}</Button>
+      <div className="flex flex-wrap gap-2">
+        {((k === "readWith" ? ["device", "local", "cloud"] : ["local", "cloud"]) as ReadWith[]).map((w) => (
+          <Button key={w} size="sm" variant={s[k] === w ? "default" : "outline"} onClick={() => { const n = { ...s, [k]: w }; setS(n); saveAiSettings(n); }}>{w === "device" ? "Built-in reader" : w === "local" ? "Your AI" : "DocMind Cloud AI"}</Button>
         ))}
       </div>
       <p className="text-xs text-muted-foreground">What leaves my device: {s[k] === "cloud" ? leaves : "nothing."}</p>
@@ -60,7 +71,8 @@ function LocalSettings() {
         {field("endpoint", "Address", "Usually http://localhost:11434 (Ollama) or http://localhost:1234 (LM Studio)")}
         {field("chatModel", "Chat model", "Answers your questions")}
         {field("embedModel", "Search model", "Changing this re-uses keyword search until you re-read documents")}
-        {field("visionModel", "Vision model (optional)", "Reads scans and photos, e.g. llama3.2-vision")}
+        {field("visionModel", "Vision model (optional)", "Reads scans and photos, e.g. llama3.2-vision. Without one, the built-in reader is used.")}
+        {field("ocrLangs", "Built-in reader languages", "Tesseract codes joined with +, e.g. eng+hin+tam. Language data downloads once.")}
         <div className="flex gap-2"><Button onClick={() => { saveAiSettings(s); toast.success("Saved"); }}>Save</Button><Button variant="outline" onClick={test}>Test connection</Button></div>
         {status && <p className="text-sm">{status}</p>}
       </section>
@@ -68,8 +80,21 @@ function LocalSettings() {
         <h2 className="text-xl font-semibold">Choose what uses the cloud</h2>
         <p className="text-sm text-muted-foreground">Your files, search data and chats always stay on this device. Cloud AI needs you to be signed in to DocMind Cloud in this browser, uses your daily AI usage, and stores nothing.</p>
         {pick("readWith", "Reading scans and photos", "page images of scans and photos (text-based PDFs and Word files are still read on the device).")}
+        <p className="text-xs text-muted-foreground">Chat history and files always stay on this device in Local mode. To keep a file in the cloud instead, open it and choose Move to DocMind Cloud. Documents marked Keep local only skip every Cloud step.</p>
         {pick("embedWith", "Building search data", "document text and your questions. Switching means re-reading documents to rebuild search.")}
         {pick("chatWith", "Answering questions", "your question, recent chat and the matching passages.")}
+      </section>
+      <section className="space-y-3 rounded-xl border border-border bg-card p-5">
+        <h2 className="text-xl font-semibold">Lock with a passphrase</h2>
+        <p className="text-sm text-muted-foreground">Encrypts every file, search entry and chat stored on this device. If you forget the passphrase, the data can't be recovered — keep a backup.</p>
+        {locked ? (
+          <div className="flex flex-wrap gap-2"><Button onClick={() => { lock(); location.reload(); }}>Lock now</Button><Button variant="outline" onClick={toggleLock}>Turn off lock</Button></div>
+        ) : (
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="space-y-1.5"><Label htmlFor="lockpass">New passphrase</Label><Input id="lockpass" type="password" value={lockPass} onChange={(e) => setLockPass(e.target.value)} /></div>
+            <Button onClick={toggleLock}>Turn on lock</Button>
+          </div>
+        )}
       </section>
       <section className="space-y-3 rounded-xl border border-border bg-card p-5">
         <h2 className="text-xl font-semibold">Backup</h2>
