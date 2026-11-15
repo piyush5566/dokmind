@@ -13,7 +13,8 @@ const NAV = [
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
-export { Logo } from "./Logo";
+import { Logo } from "./Logo";
+export { Logo };
 
 export function AppShell() {
   const { data } = useUser();
