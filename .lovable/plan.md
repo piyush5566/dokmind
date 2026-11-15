@@ -18,3 +18,10 @@
 - **OCR / pdf.js assets:** the worker, tesseract core and English language data are bundled locally instead of fetched from a CDN, so reading works offline on first launch. This adds about 15 MB.
 - **Packaging:** same pipeline as before (packager, then NSIS, libdmg, AppImage and .deb), with the web build copied into the app resources. Electron still never goes into project deps. AGENTS.md's desktop rule is updated to "bundled static SPA via app:// protocol".
 - **Verification:** headless Linux launch under xvfb with networking disabled. Confirm the Documents screen renders, upload a text file, run a search, and check that data survives a restart. Windows and Mac are checked structurally only.
+
+## Review fixes
+1. **Cloud sign-in inside the app:** Google sign-in can't redirect back to `app://`. The standalone app gets a small email + password sign-in in Settings, used only for Cloud AI. Google sign-in stays web-only.
+2. **Protocol setup:** call `protocol.registerSchemesAsPrivileged` before the app is ready. Without it, IndexedDB, fetch and crypto.subtle fail on `app://`.
+3. **CORS preflight:** `/api/assist` must answer OPTIONS and allow the `Authorization` and `Content-Type` headers for the `app://docmind` origin only, not `*`.
+4. **Path safety:** the protocol handler serves only files inside the bundled web folder, which blocks `../` escapes. Unknown paths fall back to `index.html`.
+5. **Roadmap:** add "Standalone desktop app" to roadmap.md when the build starts. Plan mode only allows editing the plan.
