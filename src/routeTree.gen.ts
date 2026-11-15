@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as LocalRouteImport } from './routes/local'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -20,10 +21,14 @@ import { Route as AuthenticatedLibraryRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as LocalIndexRouteImport } from './routes/local.index'
+import { Route as LocalChatRouteImport } from './routes/local.chat'
+import { Route as LocalSettingsRouteImport } from './routes/local.settings'
 import { Route as AuthenticatedChatIndexRouteImport } from './routes/_authenticated/chat.index'
 import { Route as AuthenticatedChatSessionIdRouteImport } from './routes/_authenticated/chat.$sessionId'
 import { Route as AuthenticatedDocumentsIdRouteImport } from './routes/_authenticated/documents.$id'
 import { Route as AuthenticatedInviteTokenRouteImport } from './routes/_authenticated/invite.$token'
+import { Route as LocalDocIdRouteImport } from './routes/local.doc.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -37,6 +42,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LocalRoute = LocalRouteImport.update({
+  id: '/local',
+  path: '/local',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -79,6 +89,21 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocalIndexRoute = LocalIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LocalRoute,
+} as any)
+const LocalChatRoute = LocalChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => LocalRoute,
+} as any)
+const LocalSettingsRoute = LocalSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => LocalRoute,
+} as any)
 const AuthenticatedChatIndexRoute = AuthenticatedChatIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -102,10 +127,16 @@ const AuthenticatedInviteTokenRoute =
     path: '/invite/$token',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const LocalDocIdRoute = LocalDocIdRouteImport.update({
+  id: '/doc/$id',
+  path: '/doc/$id',
+  getParentRoute: () => LocalRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/local': typeof LocalRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/chat': typeof AuthenticatedChatRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -114,9 +145,13 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/api/chat': typeof ApiChatRoute
+  '/local/chat': typeof LocalChatRoute
+  '/local/settings': typeof LocalSettingsRoute
+  '/local/': typeof LocalIndexRoute
   '/chat/$sessionId': typeof AuthenticatedChatSessionIdRoute
   '/documents/$id': typeof AuthenticatedDocumentsIdRoute
   '/invite/$token': typeof AuthenticatedInviteTokenRoute
+  '/local/doc/$id': typeof LocalDocIdRoute
   '/chat/': typeof AuthenticatedChatIndexRoute
 }
 export interface FileRoutesByTo {
@@ -129,9 +164,13 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/api/chat': typeof ApiChatRoute
+  '/local/chat': typeof LocalChatRoute
+  '/local/settings': typeof LocalSettingsRoute
+  '/local': typeof LocalIndexRoute
   '/chat/$sessionId': typeof AuthenticatedChatSessionIdRoute
   '/documents/$id': typeof AuthenticatedDocumentsIdRoute
   '/invite/$token': typeof AuthenticatedInviteTokenRoute
+  '/local/doc/$id': typeof LocalDocIdRoute
   '/chat': typeof AuthenticatedChatIndexRoute
 }
 export interface FileRoutesById {
@@ -139,6 +178,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/local': typeof LocalRouteWithChildren
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/chat': typeof AuthenticatedChatRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -147,9 +187,13 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/api/chat': typeof ApiChatRoute
+  '/local/chat': typeof LocalChatRoute
+  '/local/settings': typeof LocalSettingsRoute
+  '/local/': typeof LocalIndexRoute
   '/_authenticated/chat/$sessionId': typeof AuthenticatedChatSessionIdRoute
   '/_authenticated/documents/$id': typeof AuthenticatedDocumentsIdRoute
   '/_authenticated/invite/$token': typeof AuthenticatedInviteTokenRoute
+  '/local/doc/$id': typeof LocalDocIdRoute
   '/_authenticated/chat/': typeof AuthenticatedChatIndexRoute
 }
 export interface FileRouteTypes {
@@ -157,6 +201,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/local'
     | '/reset-password'
     | '/chat'
     | '/dashboard'
@@ -165,9 +210,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/upload'
     | '/api/chat'
+    | '/local/chat'
+    | '/local/settings'
+    | '/local/'
     | '/chat/$sessionId'
     | '/documents/$id'
     | '/invite/$token'
+    | '/local/doc/$id'
     | '/chat/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -180,15 +229,20 @@ export interface FileRouteTypes {
     | '/settings'
     | '/upload'
     | '/api/chat'
+    | '/local/chat'
+    | '/local/settings'
+    | '/local'
     | '/chat/$sessionId'
     | '/documents/$id'
     | '/invite/$token'
+    | '/local/doc/$id'
     | '/chat'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/local'
     | '/reset-password'
     | '/_authenticated/chat'
     | '/_authenticated/dashboard'
@@ -197,9 +251,13 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/upload'
     | '/api/chat'
+    | '/local/chat'
+    | '/local/settings'
+    | '/local/'
     | '/_authenticated/chat/$sessionId'
     | '/_authenticated/documents/$id'
     | '/_authenticated/invite/$token'
+    | '/local/doc/$id'
     | '/_authenticated/chat/'
   fileRoutesById: FileRoutesById
 }
@@ -207,6 +265,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  LocalRoute: typeof LocalRouteWithChildren
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiChatRoute: typeof ApiChatRoute
 }
@@ -232,6 +291,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/local': {
+      id: '/local'
+      path: '/local'
+      fullPath: '/local'
+      preLoaderRoute: typeof LocalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -290,6 +356,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/local/': {
+      id: '/local/'
+      path: '/'
+      fullPath: '/local/'
+      preLoaderRoute: typeof LocalIndexRouteImport
+      parentRoute: typeof LocalRoute
+    }
+    '/local/chat': {
+      id: '/local/chat'
+      path: '/chat'
+      fullPath: '/local/chat'
+      preLoaderRoute: typeof LocalChatRouteImport
+      parentRoute: typeof LocalRoute
+    }
+    '/local/settings': {
+      id: '/local/settings'
+      path: '/settings'
+      fullPath: '/local/settings'
+      preLoaderRoute: typeof LocalSettingsRouteImport
+      parentRoute: typeof LocalRoute
+    }
     '/_authenticated/chat/': {
       id: '/_authenticated/chat/'
       path: '/'
@@ -317,6 +404,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/invite/$token'
       preLoaderRoute: typeof AuthenticatedInviteTokenRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/local/doc/$id': {
+      id: '/local/doc/$id'
+      path: '/doc/$id'
+      fullPath: '/local/doc/$id'
+      preLoaderRoute: typeof LocalDocIdRouteImport
+      parentRoute: typeof LocalRoute
     }
   }
 }
@@ -359,10 +453,27 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface LocalRouteChildren {
+  LocalChatRoute: typeof LocalChatRoute
+  LocalSettingsRoute: typeof LocalSettingsRoute
+  LocalIndexRoute: typeof LocalIndexRoute
+  LocalDocIdRoute: typeof LocalDocIdRoute
+}
+
+const LocalRouteChildren: LocalRouteChildren = {
+  LocalChatRoute: LocalChatRoute,
+  LocalSettingsRoute: LocalSettingsRoute,
+  LocalIndexRoute: LocalIndexRoute,
+  LocalDocIdRoute: LocalDocIdRoute,
+}
+
+const LocalRouteWithChildren = LocalRoute._addFileChildren(LocalRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  LocalRoute: LocalRouteWithChildren,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiChatRoute: ApiChatRoute,
 }
