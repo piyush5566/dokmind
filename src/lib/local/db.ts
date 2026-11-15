@@ -4,7 +4,7 @@ import type { Citation } from "../docs";
 
 export type LocalDoc = {
   id: string; name: string; mime: string; size: number; category: string; expiry: string | null; notes: string;
-  createdAt: string; status: "processing" | "ready" | "failed"; error?: string | undefined; pages: number; embedModel?: string;
+  createdAt: string; status: "processing" | "ready" | "failed"; error?: string | undefined; pages: number; embedModel?: string | undefined;
 };
 export type LocalMsg = { id: string; sessionId: string; role: "user" | "assistant"; text: string; citations: Citation[]; createdAt: string };
 export type LocalSession = { id: string; title: string; updatedAt: string };

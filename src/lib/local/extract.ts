@@ -48,12 +48,15 @@ export async function processLocal(doc: LocalDoc, file: Blob, onProgress: (msg: 
     if (!pieces.length) throw new Error("No readable text found");
     onProgress("Building search data");
     const s = getAiSettings();
-    const vecs = await embedLocal(pieces.map((p) => `[${doc.name}, page ${p.page}]\n${p.content}`), s);
+    // If the search model is unavailable, keep keyword search working and re-read later for vectors.
+    let vecs: (number[] | undefined)[] = [];
+    let embedModel: string | undefined = s.embedModel;
+    try { vecs = await embedLocal(pieces.map((p) => `[${doc.name}, page ${p.page}]\n${p.content}`), s); } catch { embedModel = undefined; }
     const tx = d.transaction("chunks", "readwrite");
     for (const k of await tx.store.index("byDoc").getAllKeys(doc.id)) await tx.store.delete(k);
     for (const [i, p] of pieces.entries()) await tx.store.put({ id: `${doc.id}:${i}`, documentId: doc.id, page: p.page, content: p.content, embedding: vecs[i] });
     await tx.done;
-    await d.put("docs", { ...doc, status: "ready", pages: pages.length, embedModel: s.embedModel, error: undefined });
+    await d.put("docs", { ...doc, status: "ready", pages: pages.length, embedModel, error: embedModel ? undefined : "Search model unavailable — keyword search only. Re-read after setting up your AI." });
   } catch (e) {
     await d.put("docs", { ...doc, status: "failed", error: e instanceof Error ? e.message : "Processing failed" });
   }
