@@ -1,5 +1,5 @@
 import { db, listDocs, type LocalMsg } from "./db";
-import { embedLocal, getAiSettings, streamChat } from "./ai";
+import { embedAny, embedId, getAiSettings, chatAny } from "./ai";
 import { searchChunks } from "./retrieval";
 import { detectCategories, mentionsExpiry, validCitationNumbers, type Citation } from "../docs";
 
@@ -18,10 +18,10 @@ export async function askLocal(sessionId: string, question: string, onDelta: (t:
   const docs = await listDocs();
   const docMap = new Map(docs.map((x) => [x.id, x]));
   // Only use vectors built by the current embedding model; others fall back to keyword search.
-  const chunks = (await d.getAll("chunks")).map((c) => (docMap.get(c.documentId)?.embedModel === s.embedModel ? c : { ...c, embedding: undefined }));
+  const chunks = (await d.getAll("chunks")).map((c) => (docMap.get(c.documentId)?.embedModel === embedId(s) ? c : { ...c, embedding: undefined }));
   const recent = history.filter((m) => m.role === "user").slice(-3).map((m) => m.text).join("\n");
   let qv: number[] | null = null;
-  if (chunks.some((c) => c.embedding)) qv = (await embedLocal([recent.slice(-6000)], s))[0] ?? null;
+  if (chunks.some((c) => c.embedding)) qv = (await embedAny([recent.slice(-6000)], s))[0] ?? null;
   const hits = searchChunks(question, qv, chunks);
 
   const cats = detectCategories(question);
@@ -56,10 +56,10 @@ Rules:
 SOURCES:
 ${blocks.join("\n\n")}`;
     const msgs = [{ role: "system", content: system }, ...history.map((m) => ({ role: m.role, content: m.text }))];
-    for await (const t of streamChat(msgs, signal, s)) { text += t; onDelta(text, citations); }
+    for await (const t of chatAny(msgs, signal, s)) { text += t; onDelta(text, citations); }
   }
   const used = validCitationNumbers(text, citations.map((c) => c.n));
-  const msg: LocalMsg = { id: uid(), sessionId, role: "assistant", text, citations: citations.filter((c) => used.includes(c.n)), createdAt: now() };
+  const msg: LocalMsg = { id: uid(), sessionId, role: "assistant", text, citations: citations.filter((c) => used.includes(c.n)), createdAt: now(), ai: citations.length ? s.chatWith : "local" };
   await d.put("messages", msg);
   return msg;
 }

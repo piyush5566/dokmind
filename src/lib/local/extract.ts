@@ -1,6 +1,6 @@
 import { chunkText } from "./retrieval";
 import { db, type LocalDoc } from "./db";
-import { embedLocal, getAiSettings, visionTranscribe } from "./ai";
+import { embedAny, embedId, getAiSettings, readAny } from "./ai";
 import { MAX_PAGES } from "../docs";
 
 async function pdfPages(file: Blob, onPage: (n: number, total: number) => void) {
@@ -19,7 +19,7 @@ async function pdfPages(file: Blob, onPage: (n: number, total: number) => void) 
       const vp = page.getViewport({ scale: 2 });
       const canvas = document.createElement("canvas"); canvas.width = vp.width; canvas.height = vp.height;
       await page.render({ canvas, canvasContext: canvas.getContext("2d")!, viewport: vp }).promise;
-      text = await visionTranscribe(canvas.toDataURL("image/jpeg", 0.85));
+      text = await readAny(canvas.toDataURL("image/jpeg", 0.85));
     }
     pages.push(text);
   }
@@ -42,7 +42,7 @@ export async function processLocal(doc: LocalDoc, file: Blob, onProgress: (msg: 
   try {
     let pages: string[];
     if (doc.mime === "application/pdf") pages = await pdfPages(file, (n, t) => onProgress(`Reading page ${n} of ${t}`));
-    else if (doc.mime.startsWith("image/")) { onProgress("Reading image"); pages = [await visionTranscribe(await toDataUrl(file))]; }
+    else if (doc.mime.startsWith("image/")) { onProgress("Reading image"); pages = [await readAny(await toDataUrl(file))]; }
     else pages = chunkText(await docxText(file), 3000, 0);
     const pieces = pages.flatMap((t, i) => chunkText(t).map((c) => ({ page: i + 1, content: c })));
     if (!pieces.length) throw new Error("No readable text found");
@@ -50,8 +50,8 @@ export async function processLocal(doc: LocalDoc, file: Blob, onProgress: (msg: 
     const s = getAiSettings();
     // If the search model is unavailable, keep keyword search working and re-read later for vectors.
     let vecs: (number[] | undefined)[] = [];
-    let embedModel: string | undefined = s.embedModel;
-    try { vecs = await embedLocal(pieces.map((p) => `[${doc.name}, page ${p.page}]\n${p.content}`), s); } catch { embedModel = undefined; }
+    let embedModel: string | undefined = embedId(s);
+    try { vecs = await embedAny(pieces.map((p) => `[${doc.name}, page ${p.page}]\n${p.content}`), s); } catch { embedModel = undefined; }
     const tx = d.transaction("chunks", "readwrite");
     for (const k of await tx.store.index("byDoc").getAllKeys(doc.id)) await tx.store.delete(k);
     for (const [i, p] of pieces.entries()) await tx.store.put({ id: `${doc.id}:${i}`, documentId: doc.id, page: p.page, content: p.content, embedding: vecs[i] });
