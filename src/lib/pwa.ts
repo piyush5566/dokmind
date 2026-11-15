@@ -11,4 +11,8 @@ export async function setupServiceWorker() {
   }
   const { registerSW } = await import("virtual:pwa-register");
   registerSW({ immediate: true });
+  // Cache the files this page already loaded so it opens offline next time.
+  await navigator.serviceWorker.ready;
+  const urls = [...document.querySelectorAll<HTMLLinkElement | HTMLScriptElement>("link[href*='/assets/'], script[src*='/assets/']")].map((e) => ("href" in e && e.href) || (e as HTMLScriptElement).src);
+  await Promise.allSettled(urls.map((u) => fetch(u)));
 }

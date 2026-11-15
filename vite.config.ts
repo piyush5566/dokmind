@@ -28,7 +28,8 @@ export default defineConfig({
         outDir: "dist/client",
         devOptions: { enabled: false },
         workbox: {
-          globPatterns: ["assets/**/*.{js,css,woff2,wasm,mjs}"],
+          // Precache only small essentials; other app files are cached as they load (code-highlighting grammars would add ~15 MB).
+          globPatterns: ["assets/pdf.worker*.mjs", "manifest.webmanifest", "icon-*.png", "favicon.png"],
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           navigateFallback: null,
           runtimeCaching: [
