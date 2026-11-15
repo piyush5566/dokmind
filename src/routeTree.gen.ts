@@ -22,6 +22,8 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as LocalIndexRouteImport } from './routes/local.index'
+import { Route as LocalChatRouteImport } from './routes/local.chat'
+import { Route as LocalSettingsRouteImport } from './routes/local.settings'
 import { Route as AuthenticatedChatIndexRouteImport } from './routes/_authenticated/chat.index'
 import { Route as AuthenticatedChatSessionIdRouteImport } from './routes/_authenticated/chat.$sessionId'
 import { Route as AuthenticatedDocumentsIdRouteImport } from './routes/_authenticated/documents.$id'
@@ -92,6 +94,16 @@ const LocalIndexRoute = LocalIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LocalRoute,
 } as any)
+const LocalChatRoute = LocalChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => LocalRoute,
+} as any)
+const LocalSettingsRoute = LocalSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => LocalRoute,
+} as any)
 const AuthenticatedChatIndexRoute = AuthenticatedChatIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -133,6 +145,8 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/api/chat': typeof ApiChatRoute
+  '/local/chat': typeof LocalChatRoute
+  '/local/settings': typeof LocalSettingsRoute
   '/local/': typeof LocalIndexRoute
   '/chat/$sessionId': typeof AuthenticatedChatSessionIdRoute
   '/documents/$id': typeof AuthenticatedDocumentsIdRoute
@@ -150,6 +164,8 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/api/chat': typeof ApiChatRoute
+  '/local/chat': typeof LocalChatRoute
+  '/local/settings': typeof LocalSettingsRoute
   '/local': typeof LocalIndexRoute
   '/chat/$sessionId': typeof AuthenticatedChatSessionIdRoute
   '/documents/$id': typeof AuthenticatedDocumentsIdRoute
@@ -171,6 +187,8 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/api/chat': typeof ApiChatRoute
+  '/local/chat': typeof LocalChatRoute
+  '/local/settings': typeof LocalSettingsRoute
   '/local/': typeof LocalIndexRoute
   '/_authenticated/chat/$sessionId': typeof AuthenticatedChatSessionIdRoute
   '/_authenticated/documents/$id': typeof AuthenticatedDocumentsIdRoute
@@ -192,6 +210,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/upload'
     | '/api/chat'
+    | '/local/chat'
+    | '/local/settings'
     | '/local/'
     | '/chat/$sessionId'
     | '/documents/$id'
@@ -209,6 +229,8 @@ export interface FileRouteTypes {
     | '/settings'
     | '/upload'
     | '/api/chat'
+    | '/local/chat'
+    | '/local/settings'
     | '/local'
     | '/chat/$sessionId'
     | '/documents/$id'
@@ -229,6 +251,8 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/upload'
     | '/api/chat'
+    | '/local/chat'
+    | '/local/settings'
     | '/local/'
     | '/_authenticated/chat/$sessionId'
     | '/_authenticated/documents/$id'
@@ -339,6 +363,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocalIndexRouteImport
       parentRoute: typeof LocalRoute
     }
+    '/local/chat': {
+      id: '/local/chat'
+      path: '/chat'
+      fullPath: '/local/chat'
+      preLoaderRoute: typeof LocalChatRouteImport
+      parentRoute: typeof LocalRoute
+    }
+    '/local/settings': {
+      id: '/local/settings'
+      path: '/settings'
+      fullPath: '/local/settings'
+      preLoaderRoute: typeof LocalSettingsRouteImport
+      parentRoute: typeof LocalRoute
+    }
     '/_authenticated/chat/': {
       id: '/_authenticated/chat/'
       path: '/'
@@ -416,11 +454,15 @@ const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 interface LocalRouteChildren {
+  LocalChatRoute: typeof LocalChatRoute
+  LocalSettingsRoute: typeof LocalSettingsRoute
   LocalIndexRoute: typeof LocalIndexRoute
   LocalDocIdRoute: typeof LocalDocIdRoute
 }
 
 const LocalRouteChildren: LocalRouteChildren = {
+  LocalChatRoute: LocalChatRoute,
+  LocalSettingsRoute: LocalSettingsRoute,
   LocalIndexRoute: LocalIndexRoute,
   LocalDocIdRoute: LocalDocIdRoute,
 }

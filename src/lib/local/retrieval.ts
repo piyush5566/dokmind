@@ -1,5 +1,5 @@
 /** Pure on-device retrieval: vector cosine + BM25 keyword score merged by reciprocal-rank fusion. */
-export type LocalChunk = { id: string; documentId: string; page: number; content: string; embedding?: number[] };
+export type LocalChunk = { id: string; documentId: string; page: number; content: string; embedding?: number[] | undefined };
 
 export function chunkText(text: string, size = 1500, overlap = 200): string[] {
   const clean = text.replace(/\s+\n/g, "\n").trim();

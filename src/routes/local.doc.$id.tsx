@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export const Route = createFileRoute("/local/doc/$id")({
-  validateSearch: (s: Record<string, unknown>) => ({ page: typeof s.page === "number" ? s.page : undefined }),
+  validateSearch: (s: Record<string, unknown>): { page?: number | undefined } => (typeof s["page"] === "number" ? { page: s["page"] } : {}),
   component: LocalDoc,
 });
 
