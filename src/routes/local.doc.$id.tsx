@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CATEGORIES } from "@/lib/docs";
-import { db, deleteDoc } from "@/lib/local/db";
+import { ldb, deleteDoc } from "@/lib/local/db";
 import { processLocal } from "@/lib/local/extract";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,7 @@ function LocalDoc() {
   const { page } = Route.useSearch();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { data } = useQuery({ queryKey: ["local-doc", id], queryFn: async () => { const d = await db(); return { doc: await d.get("docs", id), file: await d.get("files", id) }; } });
+  const { data } = useQuery({ queryKey: ["local-doc", id], queryFn: async () => { return { doc: await ldb.get("docs", id), file: await ldb.get("files", id) }; } });
   const [url, setUrl] = useState<string>();
   const [form, setForm] = useState({ category: "Other", expiry: "", notes: "" });
   const [busy, setBusy] = useState("");
@@ -36,7 +36,7 @@ function LocalDoc() {
   const doc = data.doc;
 
   const save = async () => {
-    await (await db()).put("docs", { ...doc, category: form.category, expiry: form.expiry || null, notes: form.notes });
+    await ldb.put("docs", { ...doc, category: form.category, expiry: form.expiry || null, notes: form.notes });
     qc.invalidateQueries(); toast.success("Saved");
   };
   const retry = async () => {

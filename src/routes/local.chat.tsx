@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Cpu, Plus, Trash2 } from "lucide-react";
-import { db, type LocalMsg } from "@/lib/local/db";
+import { ldb, type LocalMsg } from "@/lib/local/db";
 import { askLocal } from "@/lib/local/chat";
 import type { Citation } from "@/lib/docs";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ function Cited({ text, cites }: { text: string; cites: Citation[] }) {
 
 function LocalChat() {
   const qc = useQueryClient();
-  const { data: sessions = [] } = useQuery({ queryKey: ["local-sessions"], queryFn: async () => (await (await db()).getAll("sessions")).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) });
+  const { data: sessions = [] } = useQuery({ queryKey: ["local-sessions"], queryFn: async () => (await ldb.getAll("sessions")).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) });
   const [sid, setSid] = useState<string>();
   const [msgs, setMsgs] = useState<LocalMsg[]>([]);
   const [draft, setDraft] = useState<{ text: string; cites: Citation[] } | null>(null);
@@ -30,7 +30,7 @@ function LocalChat() {
 
   useEffect(() => {
     if (!sid) { setMsgs([]); return; }
-    db().then((d) => d.getAllFromIndex("messages", "bySession", sid)).then((m) => setMsgs(m.sort((a, b) => a.createdAt.localeCompare(b.createdAt))));
+    ldb.messagesOf(sid).then(setMsgs);
   }, [sid]);
 
   const send = async (e: React.FormEvent) => {
@@ -42,14 +42,12 @@ function LocalChat() {
     abort.current = new AbortController();
     try { await askLocal(id, q, (text, cites) => setDraft({ text, cites }), abort.current.signal); }
     catch (err) { setError(err instanceof Error ? err.message : "Something went wrong"); }
-    const d = await db();
-    setMsgs((await d.getAllFromIndex("messages", "bySession", id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+    setMsgs(await ldb.messagesOf(id));
     setDraft(null); qc.invalidateQueries({ queryKey: ["local-sessions"] });
   };
   const removeSession = async (id: string) => {
-    const d = await db();
-    for (const k of await d.getAllKeysFromIndex("messages", "bySession", id)) await d.delete("messages", k);
-    await d.delete("sessions", id); if (sid === id) setSid(undefined);
+    for (const k of await ldb.messageKeysOf(id)) await ldb.del("messages", k);
+    await ldb.del("sessions", id); if (sid === id) setSid(undefined);
     qc.invalidateQueries({ queryKey: ["local-sessions"] });
   };
 

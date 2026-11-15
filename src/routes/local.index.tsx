@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Upload } from "lucide-react";
 import { CATEGORIES, MAX_FILE_BYTES, isAcceptedFile, expiryStatus, formatBytes } from "@/lib/docs";
-import { db, listDocs, type LocalDoc } from "@/lib/local/db";
+import { ldb, listDocs, type LocalDoc } from "@/lib/local/db";
 import { processLocal } from "@/lib/local/extract";
 import { ExpiryBadge } from "@/components/app/badges";
 import { Input } from "@/components/ui/input";
@@ -27,9 +27,8 @@ function LocalDocs() {
       if (!isAcceptedFile(f.name, f.type)) { toast.error(`${f.name}: use PDF, JPG, PNG or DOCX`); continue; }
       if (f.size > MAX_FILE_BYTES) { toast.error(`${f.name} is over 20 MB`); continue; }
       const doc: LocalDoc = { id: crypto.randomUUID(), name: f.name, mime: f.type, size: f.size, category: "Other", expiry: null, notes: "", createdAt: new Date().toISOString(), status: "processing", pages: 0 };
-      const d = await db();
-      await d.put("files", { id: doc.id, blob: f });
-      await d.put("docs", doc);
+      await ldb.put("files", { id: doc.id, blob: f });
+      await ldb.put("docs", doc);
       qc.invalidateQueries({ queryKey: ["local-docs"] });
       await processLocal(doc, f, (m) => setProgress((p) => ({ ...p, [doc.id]: m })));
       setProgress((p) => { const { [doc.id]: _, ...rest } = p; return rest; });

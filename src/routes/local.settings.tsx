@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { type Where, DEFAULT_AI, getAiSettings, saveAiSettings, testConnection, type LocalAiSettings } from "@/lib/local/ai";
-import { db, exportAll, importAll } from "@/lib/local/db";
+import { exportAll, importAll, wipeAll } from "@/lib/local/db";
 import { decryptBytes, encryptBytes } from "@/lib/local/backup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,7 +48,7 @@ function LocalSettings() {
   };
   const wipe = async () => {
     if (!confirm("Delete all documents and chats on this device? This cannot be undone.")) return;
-    const d = await db(); for (const st of ["docs", "files", "chunks", "sessions", "messages"] as const) await d.clear(st);
+    await wipeAll();
     qc.invalidateQueries(); toast.success("All local data deleted");
   };
   return (
