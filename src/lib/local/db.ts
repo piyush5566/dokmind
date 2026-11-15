@@ -58,7 +58,7 @@ export async function exportAll(): Promise<Uint8Array> {
   const d = await db();
   const out: Record<string, unknown[]> = {};
   for (const s of STORES) out[s] = await d.getAll(s);
-  out.files = await Promise.all((out.files as { id: string; blob: Blob }[]).map(async (f) => ({ id: f.id, type: f.blob.type, b64: await blobToB64(f.blob) })));
+  out["files"] = await Promise.all((out["files"] as { id: string; blob: Blob }[]).map(async (f) => ({ id: f.id, type: f.blob.type, b64: await blobToB64(f.blob) })));
   return new TextEncoder().encode(JSON.stringify({ v: 1, ...out }));
 }
 export async function importAll(bytes: Uint8Array) {

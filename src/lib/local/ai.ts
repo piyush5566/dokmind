@@ -22,7 +22,7 @@ function explain(e: unknown, s: LocalAiSettings): Error {
 
 async function post(path: string, body: unknown, s = getAiSettings(), signal?: AbortSignal) {
   let res: Response;
-  try { res = await fetch(base(s) + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal }); }
+  try { res = await fetch(base(s) + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: signal ?? null }); }
   catch (e) { throw explain(e, s); }
   if (!res.ok) {
     const t = await res.text();
