@@ -41,4 +41,4 @@ use the editor.
 - Local edition storage goes only through `ldb` in `src/lib/local/db.ts`, which transparently encrypts rows when the passphrase lock (`vault.ts`, in-memory key) is on; never open IndexedDB directly.
 - Documents with `localOnly` must bypass every cloud step (`readerFor`/`embedId`/`embedAny` take the flag; chat filters them when answering via cloud).
 - Service worker is registered only from `src/lib/pwa.ts`, guarded by `pwa-guard.ts` (no dev/iframe/preview hosts); precache stays tiny because code-highlighting grammars are ~15 MB, other files are runtime-cached.
-- Desktop app is `electron/main.cjs` wrapping the published `/local` URL (persistent partition, localhost CORS for model servers); package it outside the project, never add electron to project deps.
+- Desktop app is `electron/main.cjs` wrapping the published `/local` URL (persistent partition, localhost CORS for model servers); package it outside the project, never add electron to project deps; installers are NSIS (.exe), ISO+libdmg (.dmg, ad-hoc rcodesign) and AppImage/.deb built on Linux, because electron-builder and hdiutil do not run in the sandbox.
