@@ -5,4 +5,4 @@
 - [x] Phase 2b: "Keep local only" per document; move documents Local → Cloud and Cloud → device (chat history stays in its edition)
 - [x] Phase 3: desktop app packaging (Windows/Mac/Linux zips; loads the published /local)
 - [x] Installers: Windows .exe, Mac .dmg, Linux AppImage/.deb
-- [ ] Standalone desktop app (bundled UI, app:// protocol)
+- [x] Standalone desktop app (bundled UI, app:// protocol, works offline)
