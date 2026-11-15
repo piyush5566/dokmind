@@ -1,17 +1,37 @@
 /** Cloud AI adapter for Local mode. Loaded on demand only when a setting is "Cloud". */
 import { supabase } from "@/integrations/supabase/client";
+import { CLOUD_ORIGIN, DESKTOP } from "@/lib/edition";
+
+const SIGN_IN_HINT = DESKTOP ? "Sign in to DocMind Cloud under Settings" : "Sign in from the home page";
 
 async function call(body: unknown, signal?: AbortSignal) {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new Error("Cloud AI needs a DocMind Cloud sign-in. Sign in from the home page, or switch this step to Local in Settings.");
-  const res = await fetch("/api/assist", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body), signal: signal ?? null });
+  if (!token) throw new Error(`Cloud AI needs a DocMind Cloud sign-in. ${SIGN_IN_HINT}, or switch this step to Local in Settings.`);
+  let res: Response;
+  try { res = await fetch(`${CLOUD_ORIGIN}/api/assist`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body), signal: signal ?? null }); }
+  catch (e) { if ((e as Error).name === "AbortError") throw e; throw new Error("Can't reach DocMind Cloud. Check your internet connection, or switch this step to Local in Settings."); }
+  if (res.status === 404) throw new Error("DocMind Cloud isn't available yet (the site hasn't been published). Switch this step to Local in Settings.");
   if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `Cloud AI error (${res.status})`);
   return res;
 }
 
 export async function cloudSignedIn() {
   return !!(await supabase.auth.getSession()).data.session;
+}
+
+export async function cloudEmail() {
+  return (await supabase.auth.getSession()).data.session?.user.email ?? null;
+}
+
+/** Email + password sign-in for the desktop app (Google sign-in can't return to app://). */
+export async function signInCloud(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(error.message);
+}
+
+export async function signOutCloud() {
+  await supabase.auth.signOut();
 }
 
 export async function embedCloud(texts: string[]) {
@@ -33,6 +53,7 @@ export async function* chatCloud(messages: { role: string; content: string }[], 
 /** Copies a local document into the user's DocMind Cloud library and reads it there. */
 export async function uploadToCloud(doc: { name: string; mime: string; size: number; category: string; expiry: string | null; notes: string }, blob: Blob, onProgress?: (msg: string) => void) {
   const { data } = await supabase.auth.getSession();
+  if (DESKTOP) throw new Error("Moving files to DocMind Cloud is available in the web version.");
   const uid = data.session?.user.id;
   if (!uid) throw new Error("Sign in to DocMind Cloud first (home page → Sign in), then try again.");
   const id = crypto.randomUUID();
@@ -45,6 +66,8 @@ export async function uploadToCloud(doc: { name: string; mime: string; size: num
     size_bytes: doc.size, expiry_date: doc.expiry, notes: doc.notes || null, is_shared: false,
   });
   if (ins.error) { await supabase.storage.from("documents").remove([path]); throw new Error(ins.error.message); }
+  // Inline env check so the desktop build drops server-function code entirely.
+  if (import.meta.env.VITE_DESKTOP === "1") throw new Error("Moving files to DocMind Cloud is available in the web version.");
   const { processDocument } = await import("@/lib/ingest.functions");
   for (let i = 0; i < 30; i++) {
     onProgress?.("Reading in DocMind Cloud");

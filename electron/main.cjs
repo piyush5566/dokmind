@@ -1,11 +1,27 @@
-// DocMind Local desktop app: a window onto DocMind Local with its own private, persistent storage on this computer.
-const { app, BrowserWindow, session, shell } = require("electron");
+// DocMind Local desktop app: the whole Local edition is bundled (web/) and served from app://docmind, so it works with no internet.
+const { app, BrowserWindow, net, protocol, session, shell } = require("electron");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 
-const APP_URL = process.env.DOCMIND_URL || "https://pixel-perfect-prompt-543.lovable.app/local";
-const ORIGIN = new URL(APP_URL).origin;
+const SCHEME = "app";
+const ORIGIN = "app://docmind";
+const WEB = path.join(__dirname, "..", "web");
+
+// Must run before "ready", or IndexedDB, fetch, workers and crypto.subtle don't work on app://.
+protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }]);
+
+function serve(req) {
+  const { host, pathname } = new URL(req.url);
+  if (host !== "docmind") return new Response("Not found", { status: 404 });
+  const file = path.normalize(path.join(WEB, decodeURIComponent(pathname)));
+  // Only files inside the bundled folder; anything else (or a folder) gets the app page.
+  const inside = file.startsWith(WEB + path.sep) && path.extname(file) !== "";
+  return net.fetch(pathToFileURL(inside ? file : path.join(WEB, "index.html")).toString());
+}
 
 function createWindow() {
-  const ses = session.fromPartition("persist:docmind");
+  const ses = session.fromPartition("persist:docmind-app");
+  ses.protocol.handle(SCHEME, serve);
   // Let the app talk to a model server on this computer without extra setup (Ollama/LM Studio CORS).
   ses.webRequest.onHeadersReceived({ urls: ["http://localhost/*", "http://127.0.0.1/*", "http://localhost:*/*", "http://127.0.0.1:*/*"] }, (d, cb) => {
     const h = { ...d.responseHeaders };
@@ -16,11 +32,11 @@ function createWindow() {
   });
   const win = new BrowserWindow({
     width: 1280, height: 860, title: "DocMind Local", backgroundColor: "#f6f3ec",
-    webPreferences: { partition: "persist:docmind", contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: { partition: "persist:docmind-app", contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
-  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: "deny" }; });
-  win.webContents.on("will-navigate", (e, url) => { if (new URL(url).origin !== ORIGIN) { e.preventDefault(); shell.openExternal(url); } });
-  win.loadURL(APP_URL).catch(() => win.loadURL("data:text/html,<h2 style='font-family:sans-serif;padding:2rem'>DocMind needs internet the first time it opens. After that it works offline.</h2>"));
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: "deny" }; });
+  win.webContents.on("will-navigate", (e, url) => { if (new URL(url).origin !== ORIGIN) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
+  win.loadURL(`${ORIGIN}/index.html#/local`);
 }
 
 app.whenReady().then(createWindow);
