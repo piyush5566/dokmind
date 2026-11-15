@@ -1,7 +1,8 @@
 /** OpenAI-compatible client for a user-run model server (Ollama, LM Studio, llama.cpp). Never talks to the cloud. */
-export type LocalAiSettings = { endpoint: string; chatModel: string; embedModel: string; visionModel: string };
+export type Where = "local" | "cloud";
+export type LocalAiSettings = { endpoint: string; chatModel: string; embedModel: string; visionModel: string; readWith: Where; embedWith: Where; chatWith: Where };
 const KEY = "docmind-local-ai";
-export const DEFAULT_AI: LocalAiSettings = { endpoint: "http://localhost:11434", chatModel: "llama3.2", embedModel: "nomic-embed-text", visionModel: "" };
+export const DEFAULT_AI: LocalAiSettings = { endpoint: "http://localhost:11434", chatModel: "llama3.2", embedModel: "nomic-embed-text", visionModel: "", readWith: "local", embedWith: "local", chatWith: "local" };
 
 export function getAiSettings(): LocalAiSettings {
   try { return { ...DEFAULT_AI, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return DEFAULT_AI; }
@@ -72,4 +73,20 @@ export async function testConnection(s: LocalAiSettings) {
   const ids = (((await res.json()) as { data?: { id: string }[] }).data ?? []).map((m) => m.id);
   const missing = [s.chatModel, s.embedModel, s.visionModel].filter((m) => m && !ids.some((id) => id === m || id.startsWith(m + ":")));
   return { models: ids, missing };
+}
+
+// Cloud adapter is lazy-loaded so All-local mode never loads cloud code.
+const cloud = () => import("../routing/cloud");
+export const CLOUD_EMBED_ID = "cloud:gemini-embedding-2";
+/** Tag stored per document so vectors from different models are never mixed. */
+export const embedId = (s = getAiSettings()) => (s.embedWith === "cloud" ? CLOUD_EMBED_ID : s.embedModel);
+export async function embedAny(texts: string[], s = getAiSettings()) {
+  return s.embedWith === "cloud" ? (await cloud()).embedCloud(texts) : embedLocal(texts, s);
+}
+export async function readAny(dataUrl: string, s = getAiSettings()) {
+  return s.readWith === "cloud" ? (await cloud()).readCloud(dataUrl) : visionTranscribe(dataUrl, s);
+}
+export async function* chatAny(messages: { role: string; content: string }[], signal?: AbortSignal, s = getAiSettings()) {
+  if (s.chatWith === "cloud") yield* (await cloud()).chatCloud(messages, signal);
+  else yield* streamChat(messages, signal, s);
 }
