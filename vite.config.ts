@@ -34,7 +34,7 @@ export default defineConfig({
             { urlPattern: ({ request, url }) => request.mode === "navigate" && !url.pathname.startsWith("/~oauth") && !url.pathname.startsWith("/api/"), handler: "NetworkFirst", options: { cacheName: "pages", networkTimeoutSeconds: 4 } },
             { urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"), handler: "CacheFirst", options: { cacheName: "assets", expiration: { maxEntries: 300 } } },
             // Built-in reader engine and language data (downloaded once, then works offline).
-            { urlPattern: ({ url }) => url.hostname === "cdn.jsdelivr.net" || url.hostname === "tessdata.projectnaptha.com", handler: "CacheFirst", options: { cacheName: "ocr", expiration: { maxEntries: 30 } } },
+            { urlPattern: ({ url }) => url.hostname === "cdn.jsdelivr.net" || url.hostname === "tessdata.projectnaptha.com" || url.hostname.endsWith("fonts.gstatic.com") || url.hostname === "fonts.googleapis.com", handler: "CacheFirst", options: { cacheName: "ocr", expiration: { maxEntries: 30 } } },
           ],
         },
       }),
