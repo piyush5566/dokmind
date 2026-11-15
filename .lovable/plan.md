@@ -58,3 +58,20 @@ Changing a setting later moves the existing data. For example, "Move my files to
 - **Desktop:** Electron (`electron/main.cjs`, contextIsolation on, no node integration), loading a static build of the Local routes, packaged with @electron/packager for linux/win32/darwin. Includes a strict CSP that allows only self and the configured AI endpoint. No telemetry or analytics in Local mode.
 - **Tests:** retrieval ranking/fusion, citation filtering, encryption round-trip, and backup export/import.
 - **Docs:** AGENTS.md rule saying Local mode must never import cloud clients.
+
+## Review fixes
+1. **Phone to home PC connection (contradiction fixed):** the desktop app doesn't serve anything. An HTTPS page can't call `http://192.168.x.x`, and Safari also blocks `http://localhost` from HTTPS. Fix: phones and Safari connect through an HTTPS endpoint, either Tailscale Serve or an optional built-in HTTPS proxy in the desktop app. Chrome connecting to localhost needs `OLLAMA_ORIGINS` set and a Private Network Access preflight. The connection test explains each failure.
+2. **Static build for the desktop app:** the app normally needs a server, so the desktop app needs a separate client-only build of the Local routes (SPA mode with `base: './'`, and hash history for `file://`). Hybrid features need the cloud API URL set explicitly.
+3. **Browser can delete data:** browsers can evict IndexedDB data, and iOS clears it after about 7 days if the app isn't installed. Fix: call `navigator.storage.persist()`, warn when it's refused, and remind users to back up.
+4. **Passphrase loss:** if you forget your passphrase, the encrypted data can't be recovered. The app shows this warning, and the key stays in memory only.
+5. **"What leaves my device" accuracy:** local extraction plus cloud search data or cloud chat still sends text to the cloud. The note is computed per pipeline, not per setting. A local-only document forces all six steps to stay local.
+6. **Moving data to the device:** deleting cloud copies must go through `deleteDocuments`/`syncChatAccess` so family access and quoted chats are cleaned up.
+7. **Hybrid chat endpoint:** it accepts passages from the device, so it persists nothing, writes no history, and shows citations only from the passage set it was given. It is rate-limited and uses the same daily limit.
+8. **OCR quality and app size:** Tesseract is weak on passports and photos, and adds about 10 MB of language data. Its language packs download on demand and are then cached. If a local vision model is set up, it's recommended.
+9. **Saving settings in your account:** this needs a small `user_preferences` table with owner-only access rules. Settings are not stored in sign-in metadata.
+10. **Scope:** build it in phases:
+    1. All-local in the browser (web app plus offline mode)
+    2. Hybrid routing and moving data
+    3. Desktop packaging
+
+No other blocking issues found.
