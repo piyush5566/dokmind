@@ -39,7 +39,7 @@ function LocalSettings() {
       <p className="text-xs text-muted-foreground">What leaves my device: {s[k] === "cloud" ? leaves : "nothing."}</p>
     </div>
   );
-  const field = (k: "endpoint" | "chatModel" | "embedModel" | "visionModel", label: string, hint: string) => (
+  const field = (k: "endpoint" | "chatModel" | "embedModel" | "visionModel" | "ocrLangs", label: string, hint: string) => (
     <div className="space-y-1.5"><Label>{label}</Label><Input value={s[k]} onChange={(e) => setS({ ...s, [k]: e.target.value })} /><p className="text-xs text-muted-foreground">{hint}</p></div>
   );
   const test = async () => {

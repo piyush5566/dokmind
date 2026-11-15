@@ -45,7 +45,7 @@ async function sealRow<S extends StoreName>(s: S, row: V<S>): Promise<unknown> {
   const k = currentKey();
   if (s === "files") { const f = row as LocalFile; return { id: f.id, __t: f.blob.type, __s: await seal(new Uint8Array(await f.blob.arrayBuffer()), k) }; }
   const out: Sealed = { id: (row as { id: string }).id, __s: await seal(new TextEncoder().encode(JSON.stringify(row)), k) };
-  const f = INDEX_FIELD[s]; if (f) out[f] = (row as Record<string, string>)[f];
+  const f = INDEX_FIELD[s]; if (f) (out as Record<string, unknown>)[f] = (row as Record<string, string>)[f];
   return out;
 }
 async function openRow<T>(row: unknown): Promise<T> {
