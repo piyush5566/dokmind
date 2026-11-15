@@ -74,4 +74,7 @@ Changing a setting later moves the existing data. For example, "Move my files to
     2. Hybrid routing and moving data
     3. Desktop packaging
 
+11. **Moving search data:** the cloud index requires 3072-dim gemini-embedding-2. Moving search data between local and cloud re-embeds it with the destination model; vectors are never copied across.
+12. **Offline cache:** the service worker caches only the app shell. It never caches `/api/*`, sign-in responses or signed file links.
+
 No other blocking issues found.
