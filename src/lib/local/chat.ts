@@ -14,10 +14,13 @@ export async function askLocal(sessionId: string, question: string, onDelta: (t:
   await ldb.put("sessions", { id: sessionId, title: sess && sess.title !== "New conversation" ? sess.title : question.slice(0, 60), updatedAt: now() });
 
   const history = (await ldb.messagesOf(sessionId)).slice(-20);
-  const docs = await listDocs();
+  const all = await listDocs();
+  // Documents marked "Keep local only" are never sent to Cloud AI.
+  const docs = s.chatWith === "cloud" ? all.filter((x) => !x.localOnly) : all;
+  const hidden = all.length - docs.length;
   const docMap = new Map(docs.map((x) => [x.id, x]));
   // Only use vectors built by the current embedding model; others fall back to keyword search.
-  const chunks = (await ldb.getAll("chunks")).map((c) => (docMap.get(c.documentId)?.embedModel === embedId(s) ? c : { ...c, embedding: undefined }));
+  const chunks = (await ldb.getAll("chunks")).filter((c) => docMap.has(c.documentId)).map((c) => (docMap.get(c.documentId)?.embedModel === embedId(s) ? c : { ...c, embedding: undefined }));
   const recent = history.filter((m) => m.role === "user").slice(-3).map((m) => m.text).join("\n");
   let qv: number[] | null = null;
   if (chunks.some((c) => c.embedding)) qv = (await embedAny([recent.slice(-6000)], s))[0] ?? null;
@@ -43,7 +46,8 @@ export async function askLocal(sessionId: string, question: string, onDelta: (t:
 
   let text = "";
   if (!citations.length) {
-    text = docs.length ? "I couldn't find this in your documents. Try rephrasing, or check that the document finished processing." : "You haven't added any documents on this device yet.";
+    text = docs.length ? "I couldn't find this in your documents. Try rephrasing, or check that the document finished processing." : all.length ? "" : "You haven't added any documents on this device yet.";
+    if (hidden) text = (text ? text + " " : "") + `${hidden} document(s) marked "Keep local only" were not searched because Answering questions is set to DocMind Cloud AI.`;
     onDelta(text, []);
   } else {
     const system = `You are DocMind, a careful assistant that answers ONLY from the user's own documents provided below as numbered sources. Today is ${new Date().toISOString().slice(0, 10)}.
