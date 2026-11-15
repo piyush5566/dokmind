@@ -90,3 +90,5 @@ export function LocalDoc() {
     </div>
   );
 }
+
+export const validateDocSearch = (s: Record<string, unknown>): { page?: number | undefined } => (typeof s["page"] === "number" ? { page: s["page"] } : {});
