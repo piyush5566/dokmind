@@ -20,3 +20,11 @@
 - **Verification:** run the Linux AppImage and .deb headless (xvfb) to confirm the window loads. Check file structure for the others: NSIS script compile, dmg listing with `7z l` or `dmg2img` + mount, and `codesign` metadata via rcodesign. I can't actually launch the Windows and Mac installers here; that is reported as untested.
 - Optional follow-up: a GitHub Actions workflow that builds and signs on real Windows and Mac runners, if you connect GitHub and get certificates.
 - Old zip/tar.gz files in Files are replaced by the installers.
+
+## Review fixes
+1. **Mac first launch:** on macOS 15 and later, right-click > Open no longer bypasses the warning. The install guide will say: try to open the app, then go to System Settings > Privacy & Security > Open Anyway. Ad-hoc signing must sign the whole bundle, including Electron's helper apps and frameworks (deep sign). Otherwise Apple Silicon reports "damaged".
+2. **Linux sandbox:** an AppImage can't ship Electron's setuid `chrome-sandbox`, and Ubuntu 24.04 restricts the namespace sandbox. Without a fix the app won't start. Fix: the .deb sets `chrome-sandbox` to root 4755 in a postinst script. The AppImage's AppRun uses `--no-sandbox` only when the namespace sandbox isn't available. That is acceptable here because the window only loads our own site, with sandboxed renderer, contextIsolation and no node integration.
+3. **AppImage on newer Ubuntu:** it needs `libfuse2`, which isn't installed by default. The guide gives the one-line install, or `--appimage-extract-and-run` as an alternative.
+4. **.deb dependencies:** declare the Electron runtime libs in `Depends` (libnss3, libgtk-3-0, libasound2 or libasound2t64, libxss1, libgbm1) so `apt install ./file.deb` pulls them in.
+5. **DMG fallback:** an ISO-format .dmg mounts, but it is uncompressed and nonstandard. Use it only if libdmg fails, and say so.
+6. **Verification honesty:** the Windows and Mac installers are checked structurally only. A real test needs a Windows PC or a Mac.
