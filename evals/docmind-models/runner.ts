@@ -4,21 +4,24 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { createDocMindCall } from "../../src/lib/ai/gateway.server";
 import { MODELS, cases } from "./cases";
+import { EXPANDED_MODELS, expandedCases } from "./expanded";
 
 export async function reserve(path: string) {
   await mkdir(dirname(path), { recursive: true });
   return open(path, "wx");
 }
 
-export async function run(path: string) {
+export async function run(path: string, expanded = false) {
   // Must reserve before fixture reads, credentials, or any paid call.
   const file = await reserve(path);
   const image = async (name: string) => `data:image/png;base64,${(await readFile(new URL(`./fixtures/${name}.png`, import.meta.url))).toString("base64")}`;
-  const inventory = cases({ passport: await image("passport"), insurance: await image("insurance") });
+  const baseImages = { passport: await image("passport"), insurance: await image("insurance") };
+  const inventory = expanded ? expandedCases({ ...baseImages, spanish: await image("spanish"), german: await image("german"), degraded: await image("degraded"), unreadable: await image("unreadable") }) : cases(baseImages);
+  const models = expanded ? EXPANDED_MODELS : MODELS;
   const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const report = {
-    title: "DocMind lower-cost AI comparison — synthetic smoke suite",
-    summary: "Six fixed cases per model, one attempt per case. No automatic adoption: this small exploratory suite cannot establish production-wide safety. Deployment model and embeddings remain unchanged.",
+    title: expanded ? "DocMind Luna confirmation — expanded synthetic challenges" : "DocMind lower-cost AI comparison — synthetic smoke suite",
+    summary: `${inventory.length} fixed cases per model, one attempt per case. No automatic adoption: this exploratory suite cannot establish production-wide safety. Deployment model and embeddings remain unchanged.`,
     limitations: [
       "Real models and the shared production model-call/prompt implementation; retrieval, database, authentication, saved history, and UI are not exercised by this component comparison.",
       "Synthetic challenge set, one repetition, no held-out confirmation or statistical non-inferiority evidence.",
@@ -28,8 +31,8 @@ export async function run(path: string) {
       "All selected surfaces were confirmed as zero-retention. No customer documents were used.",
       "No warm-up or judge calls. Gateway cost enrichment is offline; missing cost remains unknown.",
     ],
-    manifest: { revision, startedAt: new Date().toISOString(), promptDigest: createHash("sha256").update(inventory.map((c) => c.instructions).join("\n")).digest("hex"), models: MODELS, plannedAttempts: inventory.length * MODELS.length, decision: "Retain incumbent; exploratory comparison only" },
-    runs: MODELS.map((model) => ({ id: model, label: model, command: `bun evals/docmind-models/runner.ts --output <new-path>/raw.json && bun evals/docmind-models/analyze.ts <new-path>/raw.json <new-path>/results.json`, evidence: "Real Gateway model; shared production prompts and createDocMindCall; synthetic pre-retrieved sources/images, no database writes", revision, sdkVersion: "7.0.170", expectedCaseIds: inventory.map((c) => c.id), results: [] as Record<string, unknown>[] })),
+    manifest: { suite: expanded ? "expanded-v1" : "smoke-v1", revision, startedAt: new Date().toISOString(), promptDigest: createHash("sha256").update(inventory.map((c) => c.instructions).join("\n")).digest("hex"), inventoryDigest: createHash("sha256").update(JSON.stringify(inventory)).digest("hex"), models, plannedAttempts: inventory.length * models.length, decision: "Retain incumbent; exploratory comparison only" },
+    runs: models.map((model) => ({ id: model, label: model, command: `bun evals/docmind-models/runner.ts ${expanded ? "--expanded " : ""}--output <new-path>/raw.json && bun evals/docmind-models/analyze.ts <new-path>/raw.json <new-path>/results.json`, evidence: "Real Gateway model; shared production prompts and createDocMindCall; synthetic pre-retrieved sources/images, no database writes", revision, sdkVersion: "7.0.170", expectedCaseIds: inventory.map((c) => c.id), results: [] as Record<string, unknown>[] })),
   };
   const persist = async () => { await file.truncate(0); await file.write(JSON.stringify(report, null, 2), 0, "utf8"); await file.sync(); };
   await persist();
@@ -68,5 +71,5 @@ export async function run(path: string) {
 if (import.meta.main) {
   const path = process.argv[process.argv.indexOf("--output") + 1];
   if (!process.argv.includes("--output") || !path) throw new Error("Usage: bun evals/docmind-models/runner.ts --output <new-path>/raw.json");
-  await run(resolve(path));
+  await run(resolve(path), process.argv.includes("--expanded"));
 }

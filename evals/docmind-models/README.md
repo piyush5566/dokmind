@@ -17,6 +17,25 @@ New executions need authorization; regrading/report repairs must not rerun model
 
 ## Offline grading and reporting (zero model calls)
 
+## Expanded confirmation suite
+
+Run `python3 evals/docmind-models/expanded-fixtures.py`, then use a fresh results path:
+`bun evals/docmind-models/runner.ts --expanded --output /mnt/documents/<new-folder>/raw.json`.
+This selects Astra and Luna only: 22 cases each, at most 44 attempts, one repetition.
+It adds Spanish/German scans, Arabic/Chinese text, degraded and unreadable images,
+ambiguous and expired dates, family-member disambiguation, arithmetic, and user/cross-source injection.
+Oracles are fixed before calls; review full answers separately for sentence-level support.
+The original six cases are repeated; the 16 new cases are exploratory, not a held-out statistical certification.
+No automatic switch, extra judge calls, or changes to embeddings.
+Use `analyze.ts` for this suite; `enrich.ts` is frozen to the original comparison and must not be used here.
+Use `expanded-enrich.ts <graded.json> <gateway-requests.txt> <results.json>` to join observed costs by run ID.
+Incomplete log coverage produces a null total, not a misleading zero or estimate; duplicate log IDs are ignored.
+The November 26 expanded run exposed one ambiguity-regex false negative ("can't tell");
+the matcher was repaired offline, retaining the original grades and all raw outputs.
+Manual sentence-level review is stored separately from lexical grades: correct facts alone do not satisfy the citation contract.
+
+## Original smoke report commands
+
 ```text
 bun evals/docmind-models/analyze.ts <folder>/raw.json <folder>/graded-v2.json
 bun evals/docmind-models/enrich.ts <folder>/graded-v2.json <folder>/gateway-requests.txt <folder>/results-v2.json

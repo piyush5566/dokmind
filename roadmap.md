@@ -8,3 +8,5 @@
 - [x] Standalone desktop app (bundled UI, app:// protocol, works offline)
 - [x] Compare Astra, GPT-6 Luna and Gemini Flash-Lite on synthetic chat and scanned-document cases
 - [x] Validate grading and preserve measured results; leave deployment model unchanged pending sufficient evidence
+- [x] Expand Luna versus Astra testing with multilingual, degraded-scan, conflicting-date and injection challenges
+- [x] Review expanded outputs and costs, document deployment recommendation without automatic adoption (retain Astra: Luna citation/countdown gaps)
