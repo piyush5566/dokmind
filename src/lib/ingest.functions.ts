@@ -142,19 +142,10 @@ async function readWithAi(
   count: number,
   metaOnly: boolean,
 ) {
-  const { streamText } = await import("ai");
-  const { provider } = g.createResponsesProvider();
-  const instructions = metaOnly
-    ? `You classify personal documents. Reply with ONLY a line "===META===" followed by JSON {"category": one of ${JSON.stringify(CATEGORIES)}, "expiry_date": "YYYY-MM-DD" or null}. expiry_date is the document's expiry/valid-until/renewal date if clearly stated.`
-    : `You transcribe personal documents exactly. The attached file contains ${Math.max(count, 1)} page(s), numbered starting at ${firstPage}.
-For each page output "===PAGE n===" on its own line, then the full text of that page in its original language and script (do not translate). Preserve numbers, names, dates and IDs exactly. Describe tables as plain lines.
-If a page is unreadable, output "===PAGE n===" then "[UNREADABLE]".
-After all pages output "===META===" then JSON {"category": one of ${JSON.stringify(CATEGORIES)}, "expiry_date": "YYYY-MM-DD" or null}.`;
-  const result = streamText({
-    model: provider.responses(g.CHAT_MODEL),
-    instructions,
+  const { readingInstructions } = await import("./ai/prompts.server");
+  const { result } = g.createDocMindCall({
+    instructions: readingInstructions(firstPage, count, metaOnly),
     messages: [{ role: "user", content: [...parts, { type: "text", text: metaOnly ? "Classify this document." : "Transcribe now." }] as never }],
-    providerOptions: { openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] } },
   });
   let text: string;
   try {

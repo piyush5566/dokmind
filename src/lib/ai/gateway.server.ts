@@ -1,4 +1,6 @@
 import { createOpenAI } from "@ai-sdk/openai";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { streamText, type ModelMessage } from "ai";
 import { createLovableAiGatewayRunIdFetch } from "./run-id.ts";
 
 export const GATEWAY_URL = "https://ai.gateway.lovable.dev";
@@ -21,6 +23,35 @@ export function createResponsesProvider(runId?: string) {
     fetch: runIdFetch.fetch,
   });
   return { provider, runIdFetch };
+}
+
+/** Production defaults stay unchanged; only the offline evaluation supplies another model. */
+export function createDocMindCall(options: {
+  messages: ModelMessage[];
+  instructions?: string;
+  abortSignal?: AbortSignal;
+  runId?: string | undefined;
+  model?: string;
+}) {
+  const modelId = options.model ?? CHAT_MODEL;
+  const { provider, runIdFetch } = createResponsesProvider(options.runId);
+  const compatible = modelId.startsWith("google/")
+    ? createOpenAICompatible({
+        name: "lovable", baseURL: `${GATEWAY_URL}/v1`,
+        headers: { "Lovable-API-Key": getApiKey(), "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
+        fetch: runIdFetch.fetch,
+      })
+    : undefined;
+  const result = streamText({
+    model: compatible ? compatible(modelId) : provider.responses(modelId),
+    messages: options.messages,
+    ...(options.instructions !== undefined ? { instructions: options.instructions } : {}),
+    ...(options.abortSignal ? { abortSignal: options.abortSignal } : {}),
+    providerOptions: compatible ? {} : {
+      openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] },
+    },
+  });
+  return { result, runIdFetch };
 }
 
 export class GatewayError extends Error {

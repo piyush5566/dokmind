@@ -2,11 +2,11 @@ import {
   convertToModelMessages,
   createUIMessageStream,
   createUIMessageStreamResponse,
-  streamText,
   type UIMessage,
 } from "ai";
 import { createUserClient } from "../supabase-user.server";
-import { CHAT_MODEL, createResponsesProvider, embedTexts, friendlyAiError } from "./gateway.server";
+import { createDocMindCall, embedTexts, friendlyAiError } from "./gateway.server";
+import { chatInstructions } from "./prompts.server";
 import { getLovableAiGatewayRunId, withLovableAiGatewayRunIdHeader } from "./run-id.ts";
 import { detectCategories, mentionsExpiry, validCitationNumbers, type Citation } from "../docs";
 
@@ -116,25 +116,11 @@ export async function handleChat(request: Request): Promise<Response> {
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const instructions = `You are DocMind, a careful assistant that answers ONLY from the user's own documents provided below as numbered sources. Today is ${today}.
-Rules:
-- Use only facts in the sources. If the sources don't contain the answer, say you couldn't find it in their documents. Never guess or use outside knowledge for facts about the user.
-- Cite every factual sentence with the source number in square brackets, e.g. [1] or [2][3]. Only use numbers listed below.
-- Be concise and clear. Use short paragraphs or bullet lists. Quote IDs, policy numbers and dates exactly.
-- For expiry questions, state the date and how long from today.
-
-SOURCES:
-${sourceBlocks.join("\n\n")}`;
-
-  const { provider, runIdFetch } = createResponsesProvider(getLovableAiGatewayRunId(request));
-  const result = streamText({
-    model: provider.responses(CHAT_MODEL),
-    instructions,
+  const { result, runIdFetch } = createDocMindCall({
+    runId: getLovableAiGatewayRunId(request),
+    instructions: chatInstructions(sourceBlocks, today),
     messages: await convertToModelMessages(messages.map((m) => ({ ...m, parts: m.parts.filter((p) => p.type === "text") }))),
     abortSignal: request.signal,
-    providerOptions: {
-      openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] },
-    },
   });
 
   const available = citations.map((c) => c.n);

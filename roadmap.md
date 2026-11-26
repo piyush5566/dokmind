@@ -6,3 +6,5 @@
 - [x] Phase 3: desktop app packaging (Windows/Mac/Linux zips; loads the published /local)
 - [x] Installers: Windows .exe, Mac .dmg, Linux AppImage/.deb
 - [x] Standalone desktop app (bundled UI, app:// protocol, works offline)
+- [x] Compare Astra, GPT-6 Luna and Gemini Flash-Lite on synthetic chat and scanned-document cases
+- [x] Validate grading and preserve measured results; leave deployment model unchanged pending sufficient evidence
