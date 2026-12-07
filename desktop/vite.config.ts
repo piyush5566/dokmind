@@ -13,7 +13,7 @@ export default defineConfig({
   publicDir: process.env.DESKTOP_PUBLIC || here("../public"),
   define: {
     "import.meta.env.VITE_DESKTOP": JSON.stringify("1"),
-    "import.meta.env.VITE_CLOUD_ORIGIN": JSON.stringify(process.env.DOCMIND_CLOUD_ORIGIN || "https://pixel-perfect-prompt-543.lovable.app"),
+    "import.meta.env.VITE_CLOUD_ORIGIN": JSON.stringify(process.env.DOCMIND_CLOUD_ORIGIN || "https://dokmind.lovable.app"),
     "import.meta.env.VITE_APP_VERSION": JSON.stringify(process.env.DOCMIND_VERSION || "1.1.0"),
   },
   plugins: [
