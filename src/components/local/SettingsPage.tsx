@@ -110,6 +110,7 @@ export function LocalSettings() {
         <p className="text-sm text-muted-foreground">With every step set to Your AI, nothing is sent to DocMind's servers. Steps set to DocMind Cloud AI send only what's listed above, and nothing is stored there.</p>
         <Button variant="destructive" onClick={wipe}>Delete all local data</Button>
       </section>
+      {!DESKTOP && <p className="text-xs text-muted-foreground">Want it as an app on your computer? <a className="underline" href="/download">Download DocMind Local for Windows, Mac or Linux</a>.</p>}
       {DESKTOP && <p className="text-xs text-muted-foreground">DocMind Local desktop app, version {APP_VERSION}. To update, install the newest version over this one; your data stays.</p>}
     </div>
   );

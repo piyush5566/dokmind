@@ -10,3 +10,5 @@
 - [x] Validate grading and preserve measured results; leave deployment model unchanged pending sufficient evidence
 - [x] Expand Luna versus Astra testing with multilingual, degraded-scan, conflicting-date and injection challenges
 - [x] Review expanded outputs and costs, document deployment recommendation without automatic adoption (retain Astra: Luna citation/countdown gaps)
+- [x] Public /download page linking GitHub release installers
+- [ ] Upload the 5 installers to the GitHub v1.1.0 release (manual: files exceed upload limit of the connection)
