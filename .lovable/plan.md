@@ -33,3 +33,8 @@ A public `/download` page where visitors pick up DocMind Local for Windows, Mac 
 ## Known limits
 - Installers are unsigned, so Windows/Mac warnings remain (explained on the page).
 - Download counts are visible on GitHub, not in the app.
+
+## Review fixes
+- Version/size shown on the page come from the same constant as the links; a test checks the constant's file names match the release file list.
+- Install help also covers the browser's own "not commonly downloaded" warning on Windows.
+- The public repository is created under the GitHub account you connect; no Git sync of the app code is needed.
