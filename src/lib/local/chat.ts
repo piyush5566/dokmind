@@ -1,6 +1,7 @@
 import { ldb, listDocs, type LocalMsg } from "./db";
 import { embedAny, embedId, getAiSettings, chatAny } from "./ai";
 import { searchChunks } from "./retrieval";
+import { snippetAround } from "./text";
 import { detectCategories, mentionsExpiry, validCitationNumbers, type Citation } from "../docs";
 
 const uid = () => crypto.randomUUID();
@@ -21,9 +22,14 @@ export async function askLocal(sessionId: string, question: string, onDelta: (t:
   const docMap = new Map(docs.map((x) => [x.id, x]));
   // Only use vectors built by the current embedding model; others fall back to keyword search.
   const chunks = (await ldb.getAll("chunks")).filter((c) => docMap.has(c.documentId)).map((c) => (docMap.get(c.documentId)?.embedModel === embedId(s) ? c : { ...c, embedding: undefined }));
-  const recent = history.filter((m) => m.role === "user").slice(-3).map((m) => m.text).join("\n");
+  // Vector query: the current question, plus a little prior context so follow-ups like "and the second one?" still resolve.
+  // Embedding the last three turns instead let old topics outvote the question being asked.
+  const prior = history.filter((m) => m.role === "user").map((m) => m.text);
+  if (prior[prior.length - 1] === question.slice(0, 4000)) prior.pop();
+  const context = prior.slice(-2).join("\n").slice(-400);
+  const vectorQuery = (context ? `${context}\n${question}` : question).slice(-1200);
   let qv: number[] | null = null;
-  if (chunks.some((c) => c.embedding)) qv = (await embedAny([recent.slice(-6000)], s))[0] ?? null;
+  if (chunks.some((c) => c.embedding)) qv = (await embedAny([vectorQuery], s))[0] ?? null;
   const hits = searchChunks(question, qv, chunks);
 
   const cats = detectCategories(question);
@@ -34,7 +40,7 @@ export async function askLocal(sessionId: string, question: string, onDelta: (t:
   for (const h of hits) {
     const doc = docMap.get(h.documentId); if (!doc) continue;
     const n = citations.length + 1;
-    citations.push({ n, kind: "passage", documentId: doc.id, documentName: doc.name, category: doc.category, page: h.page, snippet: h.content.slice(0, 280) });
+    citations.push({ n, kind: "passage", documentId: doc.id, documentName: doc.name, category: doc.category, page: h.page, snippet: snippetAround(h.content, question) });
     blocks.push(`[${n}] Document: "${doc.name}" (${doc.category}), page ${h.page}\n${h.content}`);
   }
   for (const x of detail) {

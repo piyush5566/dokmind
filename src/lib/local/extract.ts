@@ -1,4 +1,5 @@
 import { chunkText } from "./retrieval";
+import { isReadable } from "./text";
 import { ldb, type LocalDoc } from "./db";
 import { embedAny, embedId, getAiSettings, readAny } from "./ai";
 import { MAX_PAGES } from "../docs";
@@ -9,7 +10,7 @@ async function pdfPages(file: Blob, onPage: (n: number, total: number) => void, 
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
   const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   if (pdf.numPages > MAX_PAGES) throw new Error(`This PDF has ${pdf.numPages} pages; the limit is ${MAX_PAGES}.`);
-  const pages: string[] = [];
+  const pages: (string | null)[] = [];
   for (let i = 1; i <= pdf.numPages; i++) {
     onPage(i, pdf.numPages);
     const page = await pdf.getPage(i);
@@ -21,7 +22,8 @@ async function pdfPages(file: Blob, onPage: (n: number, total: number) => void, 
       await page.render({ canvas, canvasContext: canvas.getContext("2d")!, viewport: vp }).promise;
       text = await readAny(canvas.toDataURL("image/jpeg", 0.85), undefined, localOnly);
     }
-    pages.push(text);
+    // Page numbering stays aligned with the PDF: an unreadable page becomes null instead of a chunk of noise.
+    pages.push(isReadable(text) ? text : null);
   }
   return pages;
 }
@@ -39,11 +41,15 @@ const toDataUrl = (b: Blob) => new Promise<string>((r, j) => { const f = new Fil
 /** Reads, chunks and embeds a local document entirely on this device. */
 export async function processLocal(doc: LocalDoc, file: Blob, onProgress: (msg: string) => void) {
   try {
-    let pages: string[];
+    let pages: (string | null)[];
     if (doc.mime === "application/pdf") pages = await pdfPages(file, (n, t) => onProgress(`Reading page ${n} of ${t}`), !!doc.localOnly);
-    else if (doc.mime.startsWith("image/")) { onProgress("Reading image"); pages = [await readAny(await toDataUrl(file), undefined, !!doc.localOnly)]; }
-    else pages = chunkText(await docxText(file), 3000, 0);
-    const pieces = pages.flatMap((t, i) => chunkText(t).map((c) => ({ page: i + 1, content: c })));
+    else if (doc.mime.startsWith("image/")) {
+      onProgress("Reading image");
+      const text = await readAny(await toDataUrl(file), undefined, !!doc.localOnly);
+      pages = [isReadable(text) ? text : null];
+    } else pages = chunkText(await docxText(file), 3000, 0);
+    // Unreadable pages are dropped rather than chunked, so a noise image fails loudly instead of entering the index.
+    const pieces = pages.flatMap((t, i) => (t ? chunkText(t).map((c) => ({ page: i + 1, content: c })) : []));
     if (!pieces.length) throw new Error("No readable text found");
     onProgress("Building search data");
     const s = getAiSettings();

@@ -20,6 +20,9 @@ dist-ssr
 .wrangler/
 .dev.vars
 
+# Local-only dev tooling: backup reader (.dmb), fixture generator and its 22 MB sample
+.local-testing/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -24,3 +24,9 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Testing the Local edition
+
+The standalone desktop build stores everything in IndexedDB and is verified by hand against synthetic fixtures: upload paths, text extraction and chunking, chat citations and page numbers, keyword-only fallback, expiry and the 90-day panel, backup/restore, error handling, `localOnly`, and the `app://docmind` CORS rules.
+
+See [docs/local-edition-testing.md](docs/local-edition-testing.md) for the fixture inventory, the scenario checklist with expected results, and how to read a `.dmb` backup without the app.
