@@ -30,3 +30,8 @@ People who choose the private, on-device option should learn before and right af
 
 ## Known limitation
 - Desktop users see the banner and links only after new installers are built and uploaded.
+
+## Review findings (updated plan)
+- **Low — desktop permission claim unverified:** the plan says the desktop app needs no browser-permission step; this relies on Ollama's default allowed origins including `app://`. Confirm during the build check; if not, show the same steps for desktop.
+- **Low — permanent dismissal:** once dismissed, the banner won't return if the AI later stops working; the existing error hints in chat still cover this.
+No blockers; earlier findings are fixed in the sections above.
