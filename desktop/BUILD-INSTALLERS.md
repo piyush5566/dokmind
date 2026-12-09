@@ -17,7 +17,15 @@ npm install
 node desktop/build-installers.mjs
 ```
 
-It takes 3–10 minutes. The installers end up in the **desktop-release** folder inside the project.
+It takes 3–10 minutes (longer the first time, while the tools download). The installers end up in the **desktop-release**
+folder inside the project. Each platform is packaged in its own pass, so a failure on one target keeps whatever the
+other targets already produced.
+
+| Command | You get |
+| --- | --- |
+| `node desktop/build-installers.mjs` | installers for this computer's system |
+| `node desktop/build-installers.mjs mac linux win` | all five files below in one run |
+| `node desktop/build-installers.mjs linux` | only the AppImage and `.deb` |
 
 | Built on | You get |
 | --- | --- |
@@ -25,7 +33,11 @@ It takes 3–10 minutes. The installers end up in the **desktop-release** folder
 | Windows | `DocMind-Local-Setup.exe` |
 | Linux | `DocMind-Local-linux-x86_64.AppImage`, `docmind-local_1.1.0_amd64.deb` |
 
-On a Mac you can also try the Linux files: `node desktop/build-installers.mjs mac linux`.
+On a Mac all three platforms build; the Windows setup and the Linux files are cross-built and need no Wine install
+(electron-builder downloads its own Wine when it needs it). Mac `.dmg` files can only be built on a Mac.
+
+Build with `DOCMIND_CLOUD_ORIGIN=https://dokmind.lovable.app` if the desktop app should offer Cloud AI — without it
+the app is local-only. That origin is also the homepage field the `.deb` needs; set `DOCMIND_HOMEPAGE` to override it.
 
 ## Put them on the download page
 Open https://github.com/piyush5566/docmind-desktop/releases/tag/v1.1.0 → pencil icon (Edit) → drag the files from
