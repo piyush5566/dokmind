@@ -13,7 +13,8 @@ import { fileURLToPath } from "node:url";
 
 // Everything product-specific is configuration (.env.example lists the variables):
 // DOCMIND_APP_NAME, DOCMIND_PRODUCT_NAME, DOCMIND_VERSION, DOCMIND_CLOUD_ORIGIN, DOCMIND_APP_ID,
-// DOCMIND_ARTIFACT_PREFIX / _SLUG, DOCMIND_AUTHOR / _EMAIL. Defaults reproduce DocMind.
+// DOCMIND_ARTIFACT_PREFIX / _SLUG, DOCMIND_AUTHOR / _EMAIL, DOCMIND_ELECTRON_VERSION / _BUILDER_VERSION.
+// Defaults reproduce DocMind.
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const env = (k) => process.env[k]?.trim() || undefined;
@@ -26,6 +27,9 @@ const PREFIX = env("DOCMIND_ARTIFACT_PREFIX") || `${APP_NAME.replace(/\s+/g, "-"
 const SLUG = env("DOCMIND_ARTIFACT_SLUG") || PREFIX.toLowerCase();
 const AUTHOR = env("DOCMIND_AUTHOR") || APP_NAME;
 const AUTHOR_EMAIL = env("DOCMIND_AUTHOR_EMAIL") || "support@docmind.app";
+// Pinned so installer builds stay reproducible; only override to trial an upgrade.
+const ELECTRON = env("DOCMIND_ELECTRON_VERSION") || "45.6.1";
+const BUILDER = env("DOCMIND_BUILDER_VERSION") || "26.18.0";
 if (!CLOUD_ORIGIN) console.log("\n! DOCMIND_CLOUD_ORIGIN is empty: this build of the desktop app will have no Cloud AI.");
 const out = join(root, "desktop-release");
 const work = join(tmpdir(), "docmind-desktop-build");
