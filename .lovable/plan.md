@@ -26,3 +26,12 @@ People who choose the private, on-device option should learn before and right af
 
 ## Optional ideas
 - Offer a smaller model (e.g. `llama3.2:1b`) for low-memory computers.
+
+## Review findings
+- **Medium — browser false alarm:** in the browser, the connection check fails when Ollama is installed but not yet set to allow dokmind.lovable.app. The banner must say "installed but blocked" as a possible cause and link to the browser-permission step, not just "not connected".
+- **Medium — per-OS permission commands:** allowing a website differs on Mac (launchctl), Windows (environment variable + restart Ollama) and Linux (systemd service). Each command must be checked against Ollama's current docs before release.
+- **Low — hardware numbers:** RAM/disk figures are approximate; phrase them as "about" and keep them in the shared constants.
+- **Low — locked vault:** when the passphrase lock is on and not unlocked, the dismissal can't be read, so the banner may reappear; check only after unlock.
+- **Low — banner timing:** checking on every visit to `/local` adds a short request to localhost; once per session is enough (already planned).
+- **Known limitation:** desktop users see the banner only after new installers are built and uploaded.
+No blockers.
