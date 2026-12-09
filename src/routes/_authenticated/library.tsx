@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATEGORIES, expiryStatus } from "@/lib/docs";
+import { APP_NAME } from "@/lib/edition";
 
 export const Route = createFileRoute("/_authenticated/library")({
   validateSearch: (s: Record<string, unknown>) => ({ category: typeof s["category"] === "string" ? s["category"] : undefined }),
-  head: () => ({ meta: [{ title: "Library — DocMind" }, { name: "description", content: "All your documents." }] }),
+  head: () => ({ meta: [{ title: `Library — ${APP_NAME}` }, { name: "description", content: "All your documents." }] }),
   component: Library,
 });
 

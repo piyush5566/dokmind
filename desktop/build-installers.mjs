@@ -6,17 +6,27 @@
 //   node desktop/build-installers.mjs win      -> Windows setup .exe; best run on Windows
 //   node desktop/build-installers.mjs linux    -> Linux .AppImage + .deb; run on Linux or a Mac
 import { execSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const VERSION = "1.1.0"; // keep equal to RELEASE_VERSION in src/lib/downloads.ts
-const CLOUD_ORIGIN = "https://dokmind.lovable.app";
-const ELECTRON = "45.6.1";
-const BUILDER = "26.18.0";
-
+// Everything product-specific is configuration (.env.example lists the variables):
+// DOCMIND_APP_NAME, DOCMIND_PRODUCT_NAME, DOCMIND_VERSION, DOCMIND_CLOUD_ORIGIN, DOCMIND_APP_ID,
+// DOCMIND_ARTIFACT_PREFIX / _SLUG, DOCMIND_AUTHOR / _EMAIL. Defaults reproduce DocMind.
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const env = (k) => process.env[k]?.trim() || undefined;
+const APP_NAME = env("DOCMIND_APP_NAME") || pkg.productName || "DocMind";
+const NAME = env("DOCMIND_PRODUCT_NAME") || `${APP_NAME} Local`;
+const VERSION = env("DOCMIND_VERSION") || pkg.version || "0.0.0";
+const CLOUD_ORIGIN = (env("DOCMIND_CLOUD_ORIGIN") || "").replace(/\/+$/, "");
+const APP_ID = env("DOCMIND_APP_ID") || "app.docmind.local";
+const PREFIX = env("DOCMIND_ARTIFACT_PREFIX") || `${APP_NAME.replace(/\s+/g, "-")}-Local`;
+const SLUG = env("DOCMIND_ARTIFACT_SLUG") || PREFIX.toLowerCase();
+const AUTHOR = env("DOCMIND_AUTHOR") || APP_NAME;
+const AUTHOR_EMAIL = env("DOCMIND_AUTHOR_EMAIL") || "support@docmind.app";
+if (!CLOUD_ORIGIN) console.log("\n! DOCMIND_CLOUD_ORIGIN is empty: this build of the desktop app will have no Cloud AI.");
 const out = join(root, "desktop-release");
 const work = join(tmpdir(), "docmind-desktop-build");
 const app = join(work, "app");
@@ -48,7 +58,7 @@ writeFileSync(join(tess, "eng.traineddata.gz"), Buffer.from(await lang.arrayBuff
 
 step("3/4 Building the app pages");
 run("npx vite build -c desktop/vite.config.ts", root, {
-  DESKTOP_PUBLIC: pub, DESKTOP_OUT: join(app, "web"), DOCMIND_CLOUD_ORIGIN: CLOUD_ORIGIN, DOCMIND_VERSION: VERSION,
+  DESKTOP_PUBLIC: pub, DESKTOP_OUT: join(app, "web"), DOCMIND_CLOUD_ORIGIN: CLOUD_ORIGIN, DOCMIND_VERSION: VERSION, DOCMIND_APP_NAME: APP_NAME,
 });
 cpSync(join(root, "electron/main.cjs"), join(app, "electron/main.cjs"));
 cpSync(join(root, "public/icon-512.png"), join(app, "build/icon.png"));
@@ -59,19 +69,19 @@ exports.default = async (c) => { if (c.electronPlatformName !== "darwin") return
   execSync(\`codesign --force --deep --sign - "\${p}"\`, { stdio: "inherit" }); };`);
 
 writeFileSync(join(app, "package.json"), JSON.stringify({
-  name: "docmind-local", productName: "DocMind Local", version: VERSION, main: "electron/main.cjs",
-  description: "DocMind Local - private document assistant that keeps your files on this computer",
-  author: { name: "DocMind", email: "support@docmind.app" }, homepage: CLOUD_ORIGIN, license: "UNLICENSED",
+  name: SLUG, productName: NAME, version: VERSION, main: "electron/main.cjs",
+  description: `${NAME} - private document assistant that keeps your files on this computer`,
+  author: { name: AUTHOR, email: AUTHOR_EMAIL }, homepage: CLOUD_ORIGIN || undefined, license: "UNLICENSED",
   build: {
-    appId: "app.docmind.local", productName: "DocMind Local", directories: { output: out },
+    appId: APP_ID, productName: NAME, directories: { output: out },
     files: ["electron/**", "web/**", "package.json"], asar: true, afterPack: "build/adhoc-sign.cjs",
-    mac: { target: [{ target: "dmg", arch: ["arm64", "x64"] }], identity: null, category: "public.app-category.productivity", artifactName: "DocMind-Local-mac-${arch}.${ext}" },
+    mac: { target: [{ target: "dmg", arch: ["arm64", "x64"] }], identity: null, category: "public.app-category.productivity", artifactName: PREFIX + "-mac-${arch}.${ext}" },
     dmg: { writeUpdateInfo: false },
-    win: { target: [{ target: "nsis", arch: ["x64"] }], artifactName: "DocMind-Local-Setup.${ext}" },
+    win: { target: [{ target: "nsis", arch: ["x64"] }], artifactName: PREFIX + "-Setup.${ext}" },
     nsis: { oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, differentialPackage: false },
-    linux: { target: [{ target: "AppImage", arch: ["x64"] }, { target: "deb", arch: ["x64"] }], category: "Office", maintainer: "DocMind <support@docmind.app>" },
-    appImage: { artifactName: "DocMind-Local-linux-x86_64.${ext}" },
-    deb: { artifactName: "docmind-local_${version}_amd64.${ext}" },
+    linux: { target: [{ target: "AppImage", arch: ["x64"] }, { target: "deb", arch: ["x64"] }], category: "Office", maintainer: `${AUTHOR} <${AUTHOR_EMAIL}>` },
+    appImage: { artifactName: PREFIX + "-linux-x86_64.${ext}" },
+    deb: { artifactName: SLUG + "_${version}_amd64.${ext}" },
     publish: null,
   },
 }, null, 2));

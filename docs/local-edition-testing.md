@@ -246,7 +246,7 @@ Environment: desktop build served from `app://docmind`, four synthetic documents
 | O2 | `When does my passport expire?` | date plus days remaining, cited | `26/12/2026`, no days, no citation | model |
 | O3 | `What is the building insurance policy number and when does it expire?` | `HOME-7781`, `2027-02-28`, cited | both values correct, no citation | model |
 | O4 | `What is the landlord's email address?` (first ask) | `leases@harbour-property.test`, cited | `I couldn't find that information in the provided documents.` | model, not retrieval |
-| O5 | same question repeated | answer equal in quality to O1 | correct address, `[2]`, page 3, but the card quoted the deposit paragraph | pass on facts, UI defect on the quote |
+| O5 | same question repeated | answer equal in quality to O1 | correct address, `[2]`, page 3, but the card quoted the deposit paragraph | pass on facts, UI defect, fixed |
 | O6 | two `passport.png` uploads | one citable source per document | identical text offered as `[5]` and `[6]` | housekeeping |
 | O7 | query construction with conversation history | the current question dominates the vector query | the vector query is the last three user turns | latent risk |
 
@@ -258,7 +258,7 @@ Environment: desktop build served from `app://docmind`, four synthetic documents
 - **Empty citations in a backup prove nothing about retrieval.** O2 and O3 store `citations: []` because saving keeps only the markers the model actually emitted. Retrieval supplied sources in both cases.
 - **Citation ability is present but unstable.** Isolated runs of the passport question cited `[5]`, `[5][6]` and `[5]`, and never stated the days remaining even though the prompt gives today's date and asks for it.
 - **O7 measured.** The same question scored 0.684 → 0.767 (lease page 2) and 0.589 → 0.619 (lease page 3) purely because the preceding turns changed. With six chunks everything fits in the top 8, so ranking is unaffected; the effect only appears on a larger library.
-- **O5 quote defect is one line.** `snippet: h.content.slice(0, 280)` in `src/lib/local/chat.ts` always takes the chunk head; lease page 3 is a single chunk that opens with the deposit section and ends with the contact line. Replaying the stored chunk through the replacement shows the old card stopped at `leases@harbour-prope` — the address itself was severed at character 280 — while the new card carries the complete address and the closing sentence.
+- **O5 quote defect has two layers.** The snippet was `h.content.slice(0, 280)` in `src/lib/local/chat.ts`, which always takes the chunk head, **and** the card rendered `c.snippet.slice(0, 140)` in `src/components/local/ChatPage.tsx`, which kept only the first half of whatever the snippet held. Lease page 3 is a single 347-character chunk that opens with the deposit section and ends with the contact line: the address sits at character 260, so the stored preview stopped at `leases@harbour-prope`, and even a centred preview would have been cut again at 140. Both layers are gone — the snippet is built at the card's width and centred so the match cannot be clamped out of view.
 
 #### Follow-ups
 
@@ -325,7 +325,7 @@ Same environment, plus one 1-page image-only PDF (`scanned-passport.pdf`: no tex
 | O10b | `not-a-document.txt` | toast, no row created | toast `not-a-document.txt: use PDF, JPG, PNG or DOCX`; no row | pass |
 | O10c | `too-many-pages-51.pdf` | page-limit failure | `Failed: This PDF has 51 pages; the limit is 50.` | pass |
 | O10d | `broken-truncated.pdf` | parse failure with Retry | `Failed: Invalid PDF structure.` (pdf.js message surfaced verbatim), Retry offered | pass |
-| O10e | `unreadable.png` | `Failed: No readable text found` | stored as `ready`, `1 page(s) read`, no error, `Re-read` offered | defect |
+| O10e | `unreadable.png` | `Failed: No readable text found` | stored as `ready`, `1 page(s) read`, no error, `Re-read` offered | defect, fixed and re-tested |
 
 #### Evidence
 
@@ -333,12 +333,122 @@ Same environment, plus one 1-page image-only PDF (`scanned-passport.pdf`: no tex
 - **Both structural failures happen before chunking**, so those two documents hold zero chunks and can never be retrieved. The page limit is checked on `pdf.numPages` immediately after the document loads.
 - **O10e is an asymmetry in the extraction code.** The PDF path guards with `if (text.length < 20)` and re-runs OCR; the image branch is `pages = [await readAny(...)]` with no length check, and `chunkText` only rejects a completely empty string (`if (!clean) return []`). Only an exactly empty OCR result raises `No readable text found`, so a noise image that yields a few stray glyphs is marked `ready`, chunked, embedded and made citable.
 - **Nothing in the UI signals it.** Because the status is `ready`, the list card shows no badge and the detail page offers `Re-read` rather than `Retry`, so a document with meaningless text looks identical to a good one — the same blind spot as the unshown keyword-only warning.
+- **Re-tested after the fix (2026-12-08).** The same `unreadable.png` now lands as `Failed: No readable text found` with no row state changes, so the readability guard rejects the noise image that previously became a citable chunk.
 
 #### Follow-ups
 
 - Capture the stored chunk text from a backup to record what Tesseract actually produced for this image.
 - Candidate fix: apply the `< 20` threshold after OCR for images, and after the PDF OCR retry, so noise documents fail loudly instead of entering the search index.
 - Delete the three deliberate failures so the backup/restore counts stay meaningful.
+
+### 2026-12-08 — repeated retries on one refused question (O11)
+
+| # | Check | Expected | Observed | Cause |
+|---|---|---|---|---|
+| O11a | landlord-email question asked in a fresh conversation | correct address, cited | `I couldn't find the landlord's email address in the provided documents.` | model |
+| O11b | same question repeated four more times, one `try again` | — | three more refusals, then two consecutive correct answers | model |
+| O11c | citation markers on the two correct answers | `[n]` on the address | no marker, so no citation card appeared | model |
+| O11d | the fixed card shows the whole stored snippet | no mid-word cut | `[1] lease-agreement-3-pages.pdf · page 3 · "SECTION 9 - DEPOSIT AND HANDOVER … Key…"` — 133 characters, one ellipsis | pass |
+
+#### Evidence
+
+- **Four refusals, then two successes, over identical sources.** Every turn in that session retrieved the same six chunks from the same four documents, so the flip cannot be explained by retrieval; only the sampling changed. Success rate on this question is roughly one attempt in three, matching the isolated 0/3 and 1/2 recorded in O4 and O5.
+- **The conversation feeds its own refusals back.** `askLocal` sends the last 20 messages as history, so by the fifth attempt the model is reading four of its own "couldn't find it" answers to the identical question. A bare `try again` adds a user turn that carries no new information. This is the mechanism behind the anchoring, not a retrieval regression.
+- **Neither correct answer emitted a marker.** `citations` is filtered to the numbers the model actually printed, so both messages stored `[]`. Correct text with no card is the same failure mode as O2/O3 and follows O8: with six long sources the model answers but stops numbering.
+- **O11d passed on 2026-12-09, and the card is byte-exact.** `What is the security deposit amount?` in the rebuilt app produced `SECTION 9 - DEPOSIT AND HANDOVER Security deposit: EUR 1,850 The deposit is held by Harbour Property Ltd in a protected account. Key…`, which is character-for-character what `snippetAround(page3, question)` returns (133 characters, one trailing ellipsis, cut at a word boundary). The old code would have shown the same first 140 characters of a 280-character preview, ending mid-word after `hando`.
+
+#### Prompt and source-format experiments (2026-12-08)
+
+Question: can `src/lib/local/chat.ts` be changed so the model emits `[n]` when it answers? Method: `.local-testing/ab-citation.mjs` rebuilds the six chunks that were on the device (lease pages 1–3 from the fixture source, plus the welcome letter and the two OCR texts), builds the prompt exactly as `askLocal` does, and calls `llama3.2:latest` through Ollama's OpenAI-compatible endpoint with no sampling overrides — the same request the app makes. Six answerable cases, six runs each.
+
+| Variant | Change | Cited | Correct | Refusals |
+|---|---|---|---|---|
+| A | shipped prompt, unchanged | 25/30 | 30/30 | 0 |
+| D | A + reminder and worked example **after** the sources | 28/30 | 27/30 | 2 (both passport expiry) |
+| E | A + one-line source headers | 26/30 | 28/30 | 0 |
+| C | D + sources compressed to 200-character windows (5 runs per case) | 25/25 | 21/25 | 0 |
+
+Per case, variant A: deposit 6/6 cited and correct, passport expiry 6/6 and 6/6, insurance 4/6 and 6/6, welcome account reference 3/6 and 6/6, key handover 6/6 and 6/6, landlord email 0/6 and 0/6.
+
+The `[n]` instruction is therefore **already at the ceiling** for this model: 83% of answers carry a marker before any prompt change, and the two cases that lagged (insurance 4/6, welcome 3/6) move by ±1–3 out of 30 under every variant, which is inside sampling noise at temperature 0.8.
+
+Two changes looked like improvements and are rejected on evidence:
+
+- **A trailing reminder costs refusals elsewhere.** It fixed the two weakest cases (welcome 3/6 → 6/6, insurance 4/6 → 6/6) but passport expiry fell from 6/6 to 3/6 correct with 2 refusals. The added line offers the model a ready-made refusal sentence, and it takes it.
+- **Compressed sources lose facts.** Trimming each chunk to the 200-character window around the match still cited 25/25 but answered correctly only 21/25 — the passport expiry date in particular was cut away (1 of 5).
+
+#### Why O11 produced no marker
+
+Replaying O11's own transcript shape — four refusals in the assistant's voice, then the question — reproduces it. With that history, variant A answered 7/8 times (1 refusal) but cited only 4/8; variant D answered 5/8 and cited 3/8. The four answers that did cite were worse than uncited, because they pointed at the **wrong source**:
+
+- `The landlord's contact information is available in document [4], page 1` — `[4]` is `welcome-letter.docx`.
+- `According to the document [2], SECTION 10 - CONTACT` — SECTION 10 is on lease page **3**, so `[2]` attributes it to the wrong page of the right file.
+
+`validCitationNumbers` cannot catch this: both numbers are in the supplied set, so the wrong card renders as if it were correct. That is the strongest argument against synthesising markers in code — a guessed marker is a false attribution, and the UI has no way to tell it from a real one.
+
+Conclusion: **model-bound**, and confirmed by swapping the model on 2026-12-09 — see O13. llama3.2:3b answers this question 0 times in 41 single-turn trials across five prompt variants, so there is no prompt, source-format or source-window change that can make the citation appear on an answer that is never produced. The shipped prompt is already near its citation ceiling, and both candidate changes trade a real regression for a noise-level gain. `chat.ts` is unchanged; the harness stays in `.local-testing/` so the comparison can be re-run unchanged against another model.
+
+#### Follow-ups
+
+- Prove O11d with `What is the security deposit amount?`, which cited on every attempt so far. A head-anchored preview is enough: the card should now end in `…` at a word boundary instead of a hard cut at 140 characters.
+- Then re-run this question against `llama3.1:8b`; the refusing is a model-size problem and the retry loop is the symptom users will actually hit.
+- Prompt wording is settled: the experiments above rule out both a trailing citation reminder and compact headers, and rule out trimming source text. What remains is fewer sources or a retry when the first answer is refusal-shaped — a behaviour change, not a prompt fix, and still an open decision.
+- A wrong-source marker (`[2]` for lease page 3, `[4]` for a welcome-letter fact) cannot be detected client-side, because the number is legitimately in the supplied set. Any future mitigation has to prevent the bad answer, not validate the citation afterwards.
+
+### 2026-12-09 — the model echoes the source header into the answer (O12)
+
+| # | Check | Expected | Observed | Cause |
+|---|---|---|---|---|
+| O12a | a cited answer's wording | a sentence ending in a marker | `The security deposit amount is EUR 1,850, as stated in [1] Document: "lease-agreement-3-pages.pdf" (Property), page 3 [1].` | model copying the source header |
+| O12b | the card and chips for that answer | one chip, correct source | two `[1]` chips, both resolving to page 3 of the lease | pass |
+| O12c | the same answer with `llama3.1:8b` | no echoed header | 36 answers across three prompts, none echoed the header | resolved by the model |
+
+#### Evidence
+
+- **The echoed text is the prompt's header line, verbatim.** Sources are introduced as `[1] Document: "<name>" (<category>), page <n>`, and the model continues that literal string inside its own sentence. The citation is still correct, so this is cosmetic noise in the answer, not a retrieval or attribution fault.
+- **It disappears at 8B.** Not one of the 36 `llama3.1:8b` answers contained `Document: "` — the echo is a 3B copying quirk, not a prompt defect. No code change is justified; the render-time strip described above stays unused.
+- **It is the one visible downside of the header format, and it is not worth a prompt change.** The A/B matrix above shows every header rewording stays inside sampling noise on citation rate while risking accuracy, so the cheaper fix — if it is ever worth making — is to strip a header echo at render time, leaving stored text and markers untouched.
+
+#### Follow-ups
+
+- Closed: 8B answers did not echo the header, so neither the prompt nor `Cited` changes.
+
+### 2026-12-09 — llama3.1:8b closes O11 and exposes two new defects (O13)
+
+Same harness, `MODEL=llama3.1:8b`, six cases, six runs, variants A/B/C — 36 answerable answers per variant.
+
+| Variant | Change | Cited | Correct | Refused |
+|---|---|---|---|---|
+| A | shipped prompt | 36/36 | 34/36 | 0 |
+| B | trailing reminder | 36/36 | 36/36 | 0 |
+| C | compressed sources | 36/36 | 36/36 by regex | 0, but 6/6 partial — see O13f |
+
+Per case, variant A: deposit 6/6, passport expiry 6/6, insurance 6/6, welcome account reference 6/6, key handover 5/6, landlord email 6/6.
+
+| # | Check | Expected | Observed | Cause |
+|---|---|---|---|---|
+| O13a | landlord-email question | answer with `[3]` | 18/18 answered across the three variants, every one citing `[3]` | resolved |
+| O13b | a `[n]` marker on every answer | all answers marked | 36/36 | resolved |
+| O13c | refusal rate | 0 | 0/36 | resolved |
+| O13d | deposit cited to its own chunk | `[3]` (lease page 3) | `[3]` 4/6; `[4]` 2/6 on A and 4/6 on B — `[4]` is `welcome-letter.docx` | defect: wrong source |
+| O13e | days remaining, which the prompt asks for | 17 days | `20 days`, `26 days`, and `40 days` for the insurance (actual 81) | defect: arithmetic |
+| O13f | compressed sources vs the insurance expiry | policy number **and** expiry | policy number cited, then `I couldn't find the expiration date` 6/6 | C disqualified |
+| O13g | marker numbers stay in range | 1–6 | `leases@harbour-property.test [10]` once | defect: invented number |
+
+#### Evidence
+
+- **O11 is closed by the model, not the prompt.** The landlord question that refused 41/41 times on 3B was answered 18/18 times here, with a marker every time; the prompt was byte-identical. The `chat.ts` conclusion stands: the defect was llama3.2:3b's capacity.
+- **8B trades refusals for wrong source numbers.** Citing the deposit to `[4]` (the welcome letter) is the exact failure mode seen at 3B under refusal-primed history, now appearing on an easy in-source fact. Both numbers are legitimately in the supplied set, so `validCitationNumbers` keeps them and the wrong document's card renders. A refusal is visibly safe by comparison; a wrong card is not.
+- **It now attempts the days-remaining rule and gets it wrong.** 26/12/2026 minus 2026-12-09 is 17 days; the model said "approximately 20 days" and "26 days". For the insurance it said "40 days from today" against an actual 81. The UI's own badge arithmetic is correct (`Expires in 19d` on 2026-12-07), so the model is the only wrong calculator in the path.
+- **C's compression cut the answer away.** The 200-character window landed on `RENT AND INSURANCE` and stopped before `Building insurance valid until: 2027-02-28`, so six of six answers gave the policy number and then refused the expiry. This is the same effect behind the 21/25 correctness at 3B, and it disqualifies source trimming at both model sizes.
+- **B self-corrects in the answer** (`… EUR 1,850 [4] is incorrect, the correct source is [3].`) and still cites `[4]` in four of six deposit answers. Rejected at both sizes.
+- **A's two misses are formatting, not facts**: one passport answer used `2026-12-26` instead of `26/12/2026`, and one handover answer emitted `The key handover date is [3].` with no value.
+
+#### Follow-ups
+
+- Recommend an 8B-class chat model for the Local edition. `DEFAULT_AI.chatModel` is still `llama3.2` and the Settings hint says `ollama pull llama3.2`, so a fresh install lands on the model that refuses one question in three. The cost is a 4.9 GB download — a product decision, not applied.
+- Compute the days-remaining figure in code and inject it (`Days until expiry: 17` in the details block) instead of asking the model to subtract dates. Then re-run O13e.
+- Keep prompt A; B and C are rejected at both model sizes.
 
 ### 2026-12-08 — fixes applied in source (desktop rebuild required)
 
@@ -347,15 +457,15 @@ Three changes in `src/lib/local/`, each traceable to an observation above. They 
 | Finding | Change | Files |
 |---|---|---|
 | O10e — a noise image was stored as readable | `isReadable()` requires 20 non-whitespace characters after OCR. Unreadable PDF pages become `null` so page numbers stay aligned; a document with no readable page now fails with `No readable text found` | `text.ts`, `extract.ts` |
-| O5 — the card quoted the chunk head | `snippetAround()` centres the preview on the longest matching query term, snaps to word boundaries and marks truncation with `…` | `text.ts`, `chat.ts` |
+| O5 — the card quoted the chunk head | `snippetAround()` builds a 140-character preview centred on the longest matching query term, snaps to word boundaries and marks truncation with `…`; the card now renders the snippet as stored instead of re-slicing it to 140 | `text.ts`, `chat.ts`, `ChatPage.tsx` |
 | O7 — the vector query came from old turns | The vector query is the current question plus at most 400 characters from the two previous user turns, instead of three concatenated turns | `chat.ts` |
 
-Verification: `src/lib/local/text.test.ts` covers the readability threshold and the snippet window, and the whole suite passes — 8 files, 69 tests (`npx vitest run`), including the pre-existing `local.test.ts` assertions on retrieval, backup encryption, service-worker registration and `readerFor`. `tsc --noEmit` reports zero errors across the project, and `vite build -c desktop/vite.config.ts` bundles the desktop app (55 MB with the bundled OCR assets) — steps 2–3 of `build-installers.mjs`. Only step 4, packaging the installers, needs Electron downloads from GitHub and therefore a normal network.
+Verification: `src/lib/local/text.test.ts` covers the readability threshold and the snippet window — including a regression case on the 347-character lease page-3 chunk asserting the address survives the default length — and the whole suite passes — 8 files, 70 tests (`npx vitest run`), including the pre-existing `local.test.ts` assertions on retrieval, backup encryption, service-worker registration and `readerFor`. `tsc --noEmit` reports zero errors across the project, and `vite build -c desktop/vite.config.ts` bundles the desktop app in under a second (3 MB of app code; 55 MB once step 2 copies the OCR assets) — steps 2–3 of `build-installers.mjs`. Only step 4, packaging the installers, needs Electron downloads from GitHub and therefore a normal network.
 
 Consequences to expect on a rebuilt build:
 
 - Re-uploading `unreadable.png` produces `Failed: No readable text found`; the copy already stored in the app is still `ready` with junk text and needs **Re-read** or deletion.
-- The `[2]` card from O5 now quotes `Notices to the landlord: leases@harbour-property.test` instead of the deposit paragraph.
+- The `[2]` card from O5 now quotes `Notices to the landlord: leases@harbour-property.test` instead of the deposit paragraph. Chats saved before the change still hold the old 280-character snippet, so re-ask the question to see the new one.
 - A sparse page (text layer and OCR both under 20 non-whitespace characters) now contributes no chunks. That is the intended trade, but it is the one behaviour change that could drop a near-empty cover page from search.
 - Not applied: reducing the retrieval `limit` or capping source text for small chat models (O8 follow-up). That is a recall trade-off, left as an open decision.
 

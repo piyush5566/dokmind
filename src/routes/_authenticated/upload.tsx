@@ -15,10 +15,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATEGORIES, formatBytes, isAcceptedFile, MAX_FILE_BYTES } from "@/lib/docs";
+import { APP_NAME } from "@/lib/edition";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/upload")({
-  head: () => ({ meta: [{ title: "Upload — DocMind" }, { name: "description", content: "Add documents to your vault." }] }),
+  head: () => ({ meta: [{ title: `Upload — ${APP_NAME}` }, { name: "description", content: "Add documents to your vault." }] }),
   component: UploadPage,
 });
 
@@ -124,7 +125,7 @@ function UploadPage() {
         </div>
         <div className="space-y-5 rounded-2xl border border-border bg-card p-6 shadow-soft lg:col-span-2 lg:self-start">
           <h2 className="text-xl font-semibold">Details</h2>
-          <p className="-mt-3 text-xs text-muted-foreground">Applied to the files in this upload. DocMind will also suggest a category and expiry date.</p>
+          <p className="-mt-3 text-xs text-muted-foreground">Applied to the files in this upload. {APP_NAME} will also suggest a category and expiry date.</p>
           <div className="space-y-1.5">
             <Label>Category</Label>
             <Select value={category} onValueChange={setCategory}>

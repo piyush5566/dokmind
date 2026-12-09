@@ -6,11 +6,12 @@ import { requestPersistence } from "@/lib/local/db";
 import { isUnlocked, unlock } from "@/lib/local/vault";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { APP_NAME } from "@/lib/edition";
 
 
 const NAV = [
   { to: "/local", label: "Documents", icon: FileText },
-  { to: "/local/chat", label: "Ask DocMind", icon: MessageSquareText },
+  { to: "/local/chat", label: `Ask ${APP_NAME}`, icon: MessageSquareText },
   { to: "/local/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -54,7 +55,7 @@ function UnlockScreen({ onOpen }: { onOpen: () => void }) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl border border-border bg-card p-6">
         <Logo />
-        <h1 className="text-xl font-semibold">DocMind Local is locked</h1>
+        <h1 className="text-xl font-semibold">{APP_NAME} Local is locked</h1>
         <p className="text-sm text-muted-foreground">Enter your passphrase to open your documents on this device.</p>
         <Input type="password" aria-label="Passphrase" autoFocus value={pass} onChange={(e) => setPass(e.target.value)} />
         {err && <p className="text-sm text-destructive">{err}</p>}

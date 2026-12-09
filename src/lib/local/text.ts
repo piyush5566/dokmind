@@ -9,8 +9,8 @@ export const isReadable = (text: string) => text.replace(/\s+/g, "").length >= M
 const TERM = /[\p{L}\p{N}]+/gu;
 const ELLIPSIS = "…";
 
-/** A preview of `content` centred on the longest query term it contains, so a citation card shows the passage that answered instead of the start of the chunk. */
-export function snippetAround(content: string, query: string, max = 280): string {
+/** A preview of `content` centred on the longest query term it contains, so a citation card shows the passage that answered instead of the start of the chunk. The default length matches what the citation card displays. */
+export function snippetAround(content: string, query: string, max = 140): string {
   const flat = content.replace(/\s+/g, " ").trim();
   if (flat.length <= max) return flat;
   const hay = flat.toLowerCase();
@@ -25,12 +25,21 @@ export function snippetAround(content: string, query: string, max = 280): string
     }
   }
   if (pos === -1) return flat.slice(0, max).trimEnd() + ELLIPSIS;
-  let start = Math.max(0, Math.min(pos - Math.floor(max / 3), flat.length - max));
-  let end = Math.min(flat.length, start + max);
-  // Snap to word boundaries so the preview never opens or closes mid-word.
+  // Put the match a quarter of the way in, never let the end-of-chunk clamp hide it, and never exceed `max` characters.
+  let start = Math.min(Math.max(0, pos - Math.floor(max / 4)), flat.length - max);
+  const visible = Math.floor(max * 0.6);
+  if (pos - start > visible) start = Math.max(0, Math.min(pos - visible, flat.length - max));
+  // Snap to word boundaries, shrinking rather than growing the window, so the preview never opens or closes mid-word.
   const before = start > 0 ? flat.lastIndexOf(" ", start) : -1;
   if (before !== -1 && start - before < 24) start = before + 1;
-  const after = end < flat.length ? flat.indexOf(" ", end) : -1;
-  if (after !== -1 && after - end < 24) end = after;
+  let end = Math.min(flat.length, start + max);
+  if (end < flat.length) {
+    const next = flat.indexOf(" ", end);
+    if (next !== -1 && next - start <= max) end = next;
+    else {
+      const prev = flat.lastIndexOf(" ", end);
+      if (prev > start) end = prev;
+    }
+  }
   return (start > 0 ? ELLIPSIS : "") + flat.slice(start, end).trim() + (end < flat.length ? ELLIPSIS : "");
 }

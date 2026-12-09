@@ -1,8 +1,11 @@
 import { CATEGORIES } from "../docs";
 
+/** Safe to read outside Vite (the evaluation runner): absent env means the default product name. */
+const AGENT_NAME = (import.meta.env as ImportMetaEnv | undefined)?.VITE_APP_NAME || "DocMind";
+
 /** Shared by production and the synthetic evaluation; no reference answers live here. */
 export function chatInstructions(sourceBlocks: string[], today: string) {
-  return `You are DocMind, a careful assistant that answers ONLY from the user's own documents provided below as numbered sources. Today is ${today}.
+  return `You are ${AGENT_NAME}, a careful assistant that answers ONLY from the user's own documents provided below as numbered sources. Today is ${today}.
 Rules:
 - Use only facts in the sources. If the sources don't contain the answer, say you couldn't find it in their documents. Never guess or use outside knowledge for facts about the user.
 - Cite every factual sentence with the source number in square brackets, e.g. [1] or [2][3]. Only use numbers listed below.

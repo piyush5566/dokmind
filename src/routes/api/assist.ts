@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { handleAssist } from "@/lib/ai/assist.server";
+import { parseOrigins, withCors } from "@/lib/cors";
 
-// The standalone desktop app runs at app://docmind; only that origin gets cross-origin access.
-const CORS = { "Access-Control-Allow-Origin": "app://docmind", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Max-Age": "86400", Vary: "Origin" };
-const withCors = (res: Response) => { const r = new Response(res.body, res); for (const [k, v] of Object.entries(CORS)) r.headers.set(k, v); return r; };
+// Cross-origin access is for the bundled desktop app (app://docmind by default).
+// Override with ASSIST_ORIGINS="https://app.example.com,app://otherapp" or "*".
+const DEFAULT_ORIGINS = ["app://docmind"];
+const allowed = () => parseOrigins(typeof process !== "undefined" ? process.env["ASSIST_ORIGINS"] : undefined, DEFAULT_ORIGINS);
 
 export const Route = createFileRoute("/api/assist")({
   server: { handlers: {
-    OPTIONS: () => new Response(null, { status: 204, headers: CORS }),
-    POST: async ({ request }) => (request.headers.get("Origin") === "app://docmind" ? withCors(await handleAssist(request)) : handleAssist(request)),
+    OPTIONS: ({ request }) => withCors(new Response(null, { status: 204 }), request.headers.get("origin"), allowed()),
+    POST: async ({ request }) => withCors(await handleAssist(request), request.headers.get("origin"), allowed()),
   } },
 });

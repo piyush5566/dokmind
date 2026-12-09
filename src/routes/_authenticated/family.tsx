@@ -13,9 +13,10 @@ import { Switch } from "@/components/ui/switch";
 import { CATEGORIES } from "@/lib/docs";
 import { useServerFn } from "@tanstack/react-start";
 import { syncChatAccess } from "@/lib/privacy.functions";
+import { APP_NAME } from "@/lib/edition";
 
 export const Route = createFileRoute("/_authenticated/family")({
-  head: () => ({ meta: [{ title: "Family — DocMind" }, { name: "description", content: "Invite family and manage sharing." }] }),
+  head: () => ({ meta: [{ title: `Family — ${APP_NAME}` }, { name: "description", content: "Invite family and manage sharing." }] }),
   component: Family,
 });
 

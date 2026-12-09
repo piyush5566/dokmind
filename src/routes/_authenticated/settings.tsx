@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/hooks/use-user";
 import { deleteAccount } from "@/lib/ingest.functions";
 import { deleteAllDocuments } from "@/lib/privacy.functions";
+import { APP_NAME } from "@/lib/edition";
 import { PageHeader } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  head: () => ({ meta: [{ title: "Settings — DocMind" }, { name: "description", content: "Profile and preferences." }] }),
+  head: () => ({ meta: [{ title: `Settings — ${APP_NAME}` }, { name: "description", content: "Profile and preferences." }] }),
   component: Settings,
 });
 

@@ -2,4 +2,18 @@ interface ImportMetaEnv {
   readonly VITE_DESKTOP?: string;
   readonly VITE_CLOUD_ORIGIN?: string;
   readonly VITE_APP_VERSION?: string;
+  readonly VITE_APP_NAME?: string;
+  readonly VITE_APP_SHORT_NAME?: string;
+  readonly VITE_APP_TAGLINE?: string;
+  readonly VITE_APP_DESCRIPTION?: string;
+  readonly VITE_LOCAL_AI_ENDPOINT?: string;
+  readonly VITE_LOCAL_AI_CHAT_MODEL?: string;
+  readonly VITE_LOCAL_AI_EMBED_MODEL?: string;
+  readonly VITE_LOCAL_AI_VISION_MODEL?: string;
+  readonly VITE_LOCAL_AI_OCR_LANGS?: string;
+  readonly VITE_RELEASES_URL?: string;
+  readonly VITE_RELEASE_REPO?: string;
+  readonly VITE_RELEASE_VERSION?: string;
+  readonly VITE_ARTIFACT_PREFIX?: string;
+  readonly VITE_ARTIFACT_SLUG?: string;
 }

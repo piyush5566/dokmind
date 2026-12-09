@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { APP_DESCRIPTION, APP_NAME, APP_TITLE } from "../lib/edition";
 
 function NotFoundComponent() {
   return (
@@ -83,10 +84,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DocMind — Family document intelligence" },
-      { name: "description", content: "Store your family's important documents and ask questions with cited answers." },
-      { property: "og:title", content: "DocMind" },
-      { property: "og:description", content: "Store your family's important documents and ask questions with cited answers." },
+      { title: APP_TITLE },
+      { name: "description", content: APP_DESCRIPTION },
+      { property: "og:title", content: APP_NAME },
+      { property: "og:description", content: APP_DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "theme-color", content: "#1f3b2d" },

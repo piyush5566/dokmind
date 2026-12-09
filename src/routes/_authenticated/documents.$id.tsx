@@ -19,10 +19,11 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { CATEGORIES, formatBytes } from "@/lib/docs";
 import { useServerFn } from "@tanstack/react-start";
 import { deleteDocument, syncChatAccess } from "@/lib/privacy.functions";
+import { APP_NAME } from "@/lib/edition";
 
 export const Route = createFileRoute("/_authenticated/documents/$id")({
   validateSearch: (s: Record<string, unknown>) => ({ page: s["page"] ? Number(s["page"]) || undefined : undefined }),
-  head: () => ({ meta: [{ title: "Document — DocMind" }, { name: "description", content: "View a document and its details." }] }),
+  head: () => ({ meta: [{ title: `Document — ${APP_NAME}` }, { name: "description", content: "View a document and its details." }] }),
   component: DocumentPage,
 });
 
@@ -106,7 +107,7 @@ function DocumentPage() {
       if (error || !blob) throw new Error(error?.message ?? "Download failed");
       const { copyToDevice } = await import("@/lib/local/import-cloud");
       await copyToDevice({ name: doc!.file_path.split("/").pop() ?? doc!.name, mime: doc!.mime_type, category: doc!.category, expiry: doc!.expiry_date, notes: doc!.notes }, blob, setCopying);
-      toast.success("Saved to DocMind Local on this device. Open it from Local mode.");
+      toast.success(`Saved to ${APP_NAME} Local on this device. Open it from Local mode.`);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Copy failed"); }
     setCopying("");
   };
@@ -166,7 +167,7 @@ function DocumentPage() {
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-accent p-4 text-sm text-accent-foreground">
           <Sparkle className="size-4" />
           <span className="flex-1">
-            DocMind suggests{doc.suggested_category && doc.suggested_category !== doc.category ? ` category "${doc.suggested_category}"` : ""}
+            {APP_NAME} suggests{doc.suggested_category && doc.suggested_category !== doc.category ? ` category "${doc.suggested_category}"` : ""}
             {doc.suggested_expiry && doc.suggested_expiry !== doc.expiry_date ? ` expiry date ${doc.suggested_expiry}` : ""}.
           </span>
           <Button size="sm" onClick={() => save.mutate({ category: doc.suggested_category ?? doc.category, expiry_date: doc.suggested_expiry ?? doc.expiry_date })}>Apply</Button>

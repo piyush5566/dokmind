@@ -40,6 +40,13 @@ describe("snippetAround", () => {
     expect(snippet).not.toContain("SECTION 9");
   });
 
+  it("keeps the matched phrase inside the default length the card displays", () => {
+    // Regression: the citation card renders the snippet verbatim, so a 280-char preview re-truncated to 140 hid this address.
+    const snippet = snippetAround(CHUNK, "What is the landlord's email address?");
+    expect(snippet).toContain("leases@harbour-property.test");
+    expect(snippet.length).toBeLessThanOrEqual(142);
+  });
+
   it("falls back to the head when no query term matches", () => {
     const snippet = snippetAround(CHUNK, "zzz", 100);
     expect(snippet.startsWith("SECTION 9 - DEPOSIT")).toBe(true);

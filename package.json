@@ -1,5 +1,7 @@
 {
-  "name": "tanstack_start_ts",
+  "name": "docmind",
+  "version": "1.1.0",
+  "productName": "DocMind",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -11,7 +13,11 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "preflight": "node scripts/preflight.mjs",
+    "build:desktop": "vite build -c desktop/vite.config.ts",
+    "build:installers": "node desktop/build-installers.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"

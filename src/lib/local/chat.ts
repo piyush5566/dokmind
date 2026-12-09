@@ -3,6 +3,7 @@ import { embedAny, embedId, getAiSettings, chatAny } from "./ai";
 import { searchChunks } from "./retrieval";
 import { snippetAround } from "./text";
 import { detectCategories, mentionsExpiry, validCitationNumbers, type Citation } from "../docs";
+import { APP_NAME } from "../edition";
 
 const uid = () => crypto.randomUUID();
 
@@ -53,10 +54,10 @@ export async function askLocal(sessionId: string, question: string, onDelta: (t:
   let text = "";
   if (!citations.length) {
     text = docs.length ? "I couldn't find this in your documents. Try rephrasing, or check that the document finished processing." : all.length ? "" : "You haven't added any documents on this device yet.";
-    if (hidden) text = (text ? text + " " : "") + `${hidden} document(s) marked "Keep local only" were not searched because Answering questions is set to DocMind Cloud AI.`;
+    if (hidden) text = (text ? text + " " : "") + `${hidden} document(s) marked "Keep local only" were not searched because Answering questions is set to ${APP_NAME} Cloud AI.`;
     onDelta(text, []);
   } else {
-    const system = `You are DocMind, a careful assistant that answers ONLY from the user's own documents provided below as numbered sources. Today is ${new Date().toISOString().slice(0, 10)}.
+    const system = `You are ${APP_NAME}, a careful assistant that answers ONLY from the user's own documents provided below as numbered sources. Today is ${new Date().toISOString().slice(0, 10)}.
 Rules:
 - Use only facts in the sources. If they don't contain the answer, say you couldn't find it in their documents. Never guess.
 - Cite every factual sentence with the source number in square brackets, e.g. [1]. Only use numbers listed below.

@@ -12,7 +12,9 @@ describe("desktop downloads", () => {
     ]);
   });
   it("links to the pinned release version", () => {
-    expect(downloadUrl("a.exe")).toBe(`https://github.com/piyush5566/docmind-desktop/releases/download/v${RELEASE_VERSION}/a.exe`);
+    // Repo/mirror comes from the environment, so assert the shape rather than a specific host.
+    expect(downloadUrl("a.exe")).toMatch(new RegExp(`/download/v${RELEASE_VERSION.replace(/\./g, "\\.")}/a\\.exe$`));
+    expect(downloadUrl("a.exe")).toMatch(/^https:\/\//);
   });
   it("detects systems", () => {
     expect(detectOs("Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("windows");

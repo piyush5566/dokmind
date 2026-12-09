@@ -3,13 +3,16 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { streamText, type ModelMessage } from "ai";
 import { createLovableAiGatewayRunIdFetch } from "./run-id.ts";
 
-export const GATEWAY_URL = "https://ai.gateway.lovable.dev";
-export const CHAT_MODEL = "openai/gpt-6-astra";
-export const EMBED_MODEL = "google/gemini-embedding-2";
+/** Gateway base URL. Defaults to Lovable's gateway; set AI_GATEWAY_URL for another OpenAI-compatible proxy. */
+export const GATEWAY_URL = (process.env["AI_GATEWAY_URL"] || "https://ai.gateway.lovable.dev").replace(/\/+$/, "");
+/** Chat model id served by the gateway. Override with AI_CHAT_MODEL. */
+export const CHAT_MODEL = process.env["AI_CHAT_MODEL"] || "openai/gpt-6-astra";
+/** Pinned on purpose: stored vectors are 3072-dimensional and the column assumes this model. Changing it (AI_EMBED_MODEL) means re-embedding every document. */
+export const EMBED_MODEL = process.env["AI_EMBED_MODEL"] || "google/gemini-embedding-2";
 
 export function getApiKey() {
-  const key = process.env["LOVABLE_API_KEY"];
-  if (!key) throw new Error("AI is not configured (missing LOVABLE_API_KEY)");
+  const key = process.env["AI_API_KEY"] || process.env["LOVABLE_API_KEY"];
+  if (!key) throw new Error("AI is not configured (missing LOVABLE_API_KEY or AI_API_KEY)");
   return key;
 }
 

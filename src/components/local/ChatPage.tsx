@@ -86,7 +86,7 @@ function Answer({ text, cites, ai = "local" }: { text: string; cites: Citation[]
       <Cited text={text} cites={cites} />
       {cites.filter((c) => text.includes(`[${c.n}]`)).map((c) => (
         <Link key={c.n} to="/local/doc/$id" params={{ id: c.documentId }} search={{ page: c.page ?? undefined }} className="block rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground hover:bg-muted">
-          <b>[{c.n}]</b> {c.documentName}{c.page ? ` · page ${c.page}` : ""} · “{c.snippet.slice(0, 140)}”
+          <b>[{c.n}]</b> {c.documentName}{c.page ? ` · page ${c.page}` : ""} · “{c.snippet}”
         </Link>
       ))}
     </div>

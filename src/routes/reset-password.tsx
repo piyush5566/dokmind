@@ -5,14 +5,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { APP_NAME } from "@/lib/edition";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Set a new password — DocMind" },
-      { name: "description", content: "Choose a new password for your DocMind account." },
-      { property: "og:title", content: "Set a new password — DocMind" },
-      { property: "og:description", content: "Choose a new password for your DocMind account." },
+      { title: `Set a new password — ${APP_NAME}` },
+      { name: "description", content: `Choose a new password for your ${APP_NAME} account.` },
+      { property: "og:title", content: `Set a new password — ${APP_NAME}` },
+      { property: "og:description", content: `Choose a new password for your ${APP_NAME} account.` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],

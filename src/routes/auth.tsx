@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/app/AppShell";
 import { safeRedirect } from "@/lib/docs";
+import { APP_NAME } from "@/lib/edition";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>) => ({
@@ -15,10 +16,10 @@ export const Route = createFileRoute("/auth")({
   }),
   head: () => ({
     meta: [
-      { title: "Sign in — DocMind" },
-      { name: "description", content: "Sign in or create your DocMind document vault." },
-      { property: "og:title", content: "Sign in — DocMind" },
-      { property: "og:description", content: "Sign in or create your DocMind document vault." },
+      { title: `Sign in — ${APP_NAME}` },
+      { name: "description", content: `Sign in or create your ${APP_NAME} document vault.` },
+      { property: "og:title", content: `Sign in — ${APP_NAME}` },
+      { property: "og:description", content: `Sign in or create your ${APP_NAME} document vault.` },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -69,7 +70,7 @@ function AuthPage() {
   return (
     <div className="grid min-h-screen md:grid-cols-2">
       <div className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground md:flex">
-        <Link to="/" className="font-display text-2xl font-semibold">DocMind</Link>
+        <Link to="/" className="font-display text-2xl font-semibold">{APP_NAME}</Link>
         <blockquote className="font-display text-3xl leading-snug">"Where's the policy number?" — answered in seconds, with the page to prove it.</blockquote>
         <p className="text-sm opacity-80">Private by default. Shared only when you choose.</p>
       </div>

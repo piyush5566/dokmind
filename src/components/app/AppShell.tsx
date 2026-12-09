@@ -3,10 +3,11 @@ import { FileText, LayoutDashboard, LogOut, MessageSquareText, Settings, Upload,
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/hooks/use-user";
 import mark from "@/assets/docmind-mark.png";
+import { APP_NAME } from "@/lib/edition";
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/chat", label: "Ask DocMind", icon: MessageSquareText },
+  { to: "/chat", label: `Ask ${APP_NAME}`, icon: MessageSquareText },
   { to: "/library", label: "Library", icon: FileText },
   { to: "/upload", label: "Upload", icon: Upload },
   { to: "/family", label: "Family", icon: Users },

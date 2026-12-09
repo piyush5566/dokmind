@@ -4,7 +4,16 @@ export type Where = "local" | "cloud";
 export type ReadWith = Where | "device";
 export type LocalAiSettings = { endpoint: string; chatModel: string; embedModel: string; visionModel: string; ocrLangs: string; readWith: ReadWith; embedWith: Where; chatWith: Where };
 const KEY = "docmind-local-ai";
-export const DEFAULT_AI: LocalAiSettings = { endpoint: "http://localhost:11434", chatModel: "llama3.2", embedModel: "nomic-embed-text", visionModel: "", ocrLangs: "eng", readWith: "local", embedWith: "local", chatWith: "local" };
+const env = import.meta.env;
+/** First-run defaults; every value is editable in Settings and can be pre-set with VITE_LOCAL_AI_* env vars. */
+export const DEFAULT_AI: LocalAiSettings = {
+  endpoint: env.VITE_LOCAL_AI_ENDPOINT || "http://localhost:11434",
+  chatModel: env.VITE_LOCAL_AI_CHAT_MODEL || "llama3.2",
+  embedModel: env.VITE_LOCAL_AI_EMBED_MODEL || "nomic-embed-text",
+  visionModel: env.VITE_LOCAL_AI_VISION_MODEL || "",
+  ocrLangs: env.VITE_LOCAL_AI_OCR_LANGS || "eng",
+  readWith: "local", embedWith: "local", chatWith: "local",
+};
 
 export function getAiSettings(): LocalAiSettings {
   try { return { ...DEFAULT_AI, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return DEFAULT_AI; }

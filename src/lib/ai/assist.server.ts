@@ -15,9 +15,9 @@ const opts = { openai: { store: false, forceReasoning: true, reasoningEffort: "l
 
 export async function handleAssist(request: Request): Promise<Response> {
   const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!token) return Response.json({ error: "Sign in to DocMind Cloud to use Cloud AI." }, { status: 401 });
+  if (!token) return Response.json({ error: "Sign in to use Cloud AI." }, { status: 401 });
   const { data, error } = await createUserClient(token).auth.getUser(token);
-  if (error || !data.user) return Response.json({ error: "Sign in to DocMind Cloud to use Cloud AI." }, { status: 401 });
+  if (error || !data.user) return Response.json({ error: "Sign in to use Cloud AI." }, { status: 401 });
 
   let body: Body;
   try { body = (await request.json()) as Body; } catch { return Response.json({ error: "Bad request" }, { status: 400 }); }

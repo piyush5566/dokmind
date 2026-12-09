@@ -8,7 +8,7 @@ import { decryptBytes, encryptBytes } from "@/lib/local/backup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { APP_VERSION, DESKTOP } from "@/lib/edition";
+import { APP_NAME, APP_VERSION, DESKTOP } from "@/lib/edition";
 
 
 export function LocalSettings() {
@@ -24,7 +24,7 @@ export function LocalSettings() {
     try {
       if (locked) { if (!confirm("Turn off the lock? Data on this device will be stored unencrypted.")) return; await disableLock(); setLocked(false); toast.success("Lock turned off"); return; }
       if (lockPass.length < 8) { toast.error("Use a passphrase of at least 8 characters"); return; }
-      await enableLock(lockPass); setLockPass(""); setLocked(true); toast.success("Everything on this device is now encrypted. You'll need the passphrase each time you open DocMind Local.");
+      await enableLock(lockPass); setLockPass(""); setLocked(true); toast.success(`Everything on this device is now encrypted. You'll need the passphrase each time you open ${APP_NAME} Local.`);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Failed"); }
   };
   const pick = (k: "readWith" | "embedWith" | "chatWith", label: string, leaves: string) => (
@@ -32,7 +32,7 @@ export function LocalSettings() {
       <Label>{label}</Label>
       <div className="flex flex-wrap gap-2">
         {((k === "readWith" ? ["device", "local", "cloud"] : ["local", "cloud"]) as ReadWith[]).map((w) => (
-          <Button key={w} size="sm" variant={s[k] === w ? "default" : "outline"} onClick={() => { const n = { ...s, [k]: w }; setS(n); saveAiSettings(n); }}>{w === "device" ? "Built-in reader" : w === "local" ? "Your AI" : "DocMind Cloud AI"}</Button>
+          <Button key={w} size="sm" variant={s[k] === w ? "default" : "outline"} onClick={() => { const n = { ...s, [k]: w }; setS(n); saveAiSettings(n); }}>{w === "device" ? "Built-in reader" : w === "local" ? "Your AI" : `${APP_NAME} Cloud AI`}</Button>
         ))}
       </div>
       <p className="text-xs text-muted-foreground">What leaves my device: {s[k] === "cloud" ? leaves : "nothing."}</p>
@@ -66,8 +66,8 @@ export function LocalSettings() {
       <h1 className="text-3xl font-semibold">Local settings</h1>
       <section className="space-y-3 rounded-xl border border-border bg-card p-5">
         <h2 className="text-xl font-semibold">Your AI</h2>
-        <p className="text-sm text-muted-foreground">Install <a className="underline" href="https://ollama.com" target="_blank" rel="noreferrer">Ollama</a> (or LM Studio), then run <code>ollama pull llama3.2</code> and <code>ollama pull nomic-embed-text</code>. Allow this site with <code>OLLAMA_ORIGINS="{typeof location !== "undefined" ? location.origin : ""}"</code>. On a phone or Safari, use an https address (e.g. Tailscale Serve) for your home computer.</p>
-        {field("endpoint", "Address", "Usually http://localhost:11434 (Ollama) or http://localhost:1234 (LM Studio)")}
+        <p className="text-sm text-muted-foreground">Install <a className="underline" href="https://ollama.com" target="_blank" rel="noreferrer">Ollama</a> (or LM Studio), then run <code>ollama pull {DEFAULT_AI.chatModel}</code> and <code>ollama pull {DEFAULT_AI.embedModel}</code>. Allow this site with <code>OLLAMA_ORIGINS="{typeof location !== "undefined" ? location.origin : ""}"</code>. On a phone or Safari, use an https address (e.g. Tailscale Serve) for your home computer.</p>
+        {field("endpoint", "Address", `Usually ${DEFAULT_AI.endpoint} (Ollama) or http://localhost:1234 (LM Studio)`)}
         {field("chatModel", "Chat model", "Answers your questions")}
         {field("embedModel", "Search model", "Changing this re-uses keyword search until you re-read documents")}
         {field("visionModel", "Vision model (optional)", "Reads scans and photos, e.g. llama3.2-vision. Without one, the built-in reader is used.")}
@@ -77,10 +77,10 @@ export function LocalSettings() {
       </section>
       <section className="space-y-4 rounded-xl border border-border bg-card p-5">
         <h2 className="text-xl font-semibold">Choose what uses the cloud</h2>
-        <p className="text-sm text-muted-foreground">Your files, search data and chats always stay on this device. Cloud AI needs you to be signed in to DocMind Cloud in this browser, uses your daily AI usage, and stores nothing.</p>
+        <p className="text-sm text-muted-foreground">Your files, search data and chats always stay on this device. Cloud AI needs you to be signed in to {APP_NAME} Cloud in this browser, uses your daily AI usage, and stores nothing.</p>
         {DESKTOP && <CloudSignIn />}
         {pick("readWith", "Reading scans and photos", "page images of scans and photos (text-based PDFs and Word files are still read on the device).")}
-        <p className="text-xs text-muted-foreground">Chat history and files always stay on this device in Local mode. To keep a file in the cloud instead, open it and choose Move to DocMind Cloud. Documents marked Keep local only skip every Cloud step.</p>
+        <p className="text-xs text-muted-foreground">Chat history and files always stay on this device in Local mode. To keep a file in the cloud instead, open it and choose Move to {APP_NAME} Cloud. Documents marked Keep local only skip every Cloud step.</p>
         {pick("embedWith", "Building search data", "document text and your questions. Switching means re-reading documents to rebuild search.")}
         {pick("chatWith", "Answering questions", "your question, recent chat and the matching passages.")}
       </section>
@@ -107,16 +107,16 @@ export function LocalSettings() {
       </section>
       <section className="space-y-2 rounded-xl border border-destructive/30 bg-card p-5">
         <h2 className="text-xl font-semibold">Privacy</h2>
-        <p className="text-sm text-muted-foreground">With every step set to Your AI, nothing is sent to DocMind's servers. Steps set to DocMind Cloud AI send only what's listed above, and nothing is stored there.</p>
+        <p className="text-sm text-muted-foreground">With every step set to Your AI, nothing is sent to {APP_NAME}'s servers. Steps set to {APP_NAME} Cloud AI send only what's listed above, and nothing is stored there.</p>
         <Button variant="destructive" onClick={wipe}>Delete all local data</Button>
       </section>
-      {!DESKTOP && <p className="text-xs text-muted-foreground">Want it as an app on your computer? <a className="underline" href="/download">Download DocMind Local for Windows, Mac or Linux</a>.</p>}
-      {DESKTOP && <p className="text-xs text-muted-foreground">DocMind Local desktop app, version {APP_VERSION}. To update, install the newest version over this one; your data stays.</p>}
+      {!DESKTOP && <p className="text-xs text-muted-foreground">Want it as an app on your computer? <a className="underline" href="/download">Download {APP_NAME} Local for Windows, Mac or Linux</a>.</p>}
+      {DESKTOP && <p className="text-xs text-muted-foreground">{APP_NAME} Local desktop app, version {APP_VERSION}. To update, install the newest version over this one; your data stays.</p>}
     </div>
   );
 }
 
-/** Desktop only: sign in to DocMind Cloud with email and password, used only for steps set to DocMind Cloud AI. */
+/** Desktop only: sign in to the cloud account (the document says which product) for steps set to Cloud AI. */
 function CloudSignIn() {
   const [email, setEmail] = useState<string | null>(null);
   const [form, setForm] = useState({ email: "", password: "" });
@@ -125,19 +125,19 @@ function CloudSignIn() {
   useEffect(() => { cloud().then((c) => c.cloudEmail()).then(setEmail).catch(() => setEmail(null)); }, []);
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
-    try { const c = await cloud(); await c.signInCloud(form.email, form.password); setEmail(await c.cloudEmail()); setForm({ email: "", password: "" }); toast.success("Signed in to DocMind Cloud"); }
+    try { const c = await cloud(); await c.signInCloud(form.email, form.password); setEmail(await c.cloudEmail()); setForm({ email: "", password: "" }); toast.success(`Signed in to ${APP_NAME} Cloud`); }
     catch (err) { toast.error(err instanceof Error ? err.message : "Sign-in failed"); }
     setBusy(false);
   };
   if (email) return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-sm">
-      <span>Signed in to DocMind Cloud as <span className="font-medium">{email}</span></span>
+      <span>Signed in to {APP_NAME} Cloud as <span className="font-medium">{email}</span></span>
       <Button size="sm" variant="outline" className="ml-auto" onClick={async () => { await (await cloud()).signOutCloud(); setEmail(null); }}>Sign out</Button>
     </div>
   );
   return (
     <form onSubmit={signIn} className="space-y-2 rounded-lg border border-border p-3">
-      <p className="text-sm">Sign in to DocMind Cloud to use the cloud for the steps below. Not needed if every step uses Your AI.</p>
+      <p className="text-sm">Sign in to {APP_NAME} Cloud to use the cloud for the steps below. Not needed if every step uses Your AI.</p>
       <div className="flex flex-wrap gap-2">
         <Input type="email" aria-label="Cloud email" placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="max-w-56" />
         <Input type="password" aria-label="Cloud password" placeholder="Password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="max-w-56" />

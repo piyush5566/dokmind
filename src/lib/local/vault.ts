@@ -1,5 +1,6 @@
-/** Optional passphrase lock: encrypts everything DocMind Local stores on this device (AES-GCM). The key lives only in memory. */
+/** Optional passphrase lock: encrypts everything the Local edition stores on this device (AES-GCM). The key lives only in memory. */
 import { deriveKey } from "./backup";
+import { APP_NAME } from "../edition";
 
 const META = "docmind-lock";
 type Meta = { salt: string; iv: string; check: string };
@@ -10,7 +11,7 @@ let key: CryptoKey | null = null;
 export const lockEnabled = () => typeof localStorage !== "undefined" && !!localStorage.getItem(META);
 export const isUnlocked = () => !lockEnabled() || !!key;
 export function currentKey() {
-  if (!key) throw new Error("DocMind Local is locked. Unlock it with your passphrase.");
+  if (!key) throw new Error(`${APP_NAME} Local is locked. Unlock it with your passphrase.`);
   return key;
 }
 export async function seal(data: Uint8Array, k = currentKey()) {

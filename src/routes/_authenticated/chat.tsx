@@ -5,9 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNewSession, useSessions } from "@/hooks/use-sessions";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { APP_NAME } from "@/lib/edition";
 
 export const Route = createFileRoute("/_authenticated/chat")({
-  head: () => ({ meta: [{ title: "Ask DocMind" }, { name: "description", content: "Chat with your documents." }] }),
+  head: () => ({ meta: [{ title: `Ask ${APP_NAME}` }, { name: "description", content: "Chat with your documents." }] }),
   component: ChatLayout,
 });
 

@@ -2,9 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { APP_NAME } from "@/lib/edition";
 
 export const Route = createFileRoute("/_authenticated/invite/$token")({
-  head: () => ({ meta: [{ title: "Join family — DocMind" }, { name: "description", content: "Accept a family invite." }] }),
+  head: () => ({ meta: [{ title: `Join family — ${APP_NAME}` }, { name: "description", content: "Accept a family invite." }] }),
   component: Invite,
 });
 

@@ -11,6 +11,7 @@ import { Message, MessageContent, MessageResponse } from "@/components/ai-elemen
 import { PromptInput, PromptInputFooter, PromptInputSubmit, PromptInputTextarea } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
 import { validCitationNumbers, type Citation } from "@/lib/docs";
+import { APP_NAME } from "@/lib/edition";
 import mark from "@/assets/docmind-mark.png";
 
 export const Route = createFileRoute("/_authenticated/chat/$sessionId")({
@@ -118,7 +119,7 @@ function ChatWindow({ sessionId, initial }: { sessionId: string; initial: DocMes
             <PromptInputSubmit status={status} onStop={stop} disabled={!input.trim() && status === "ready"} />
           </PromptInputFooter>
         </PromptInput>
-        <p className="mt-2 text-center text-xs text-muted-foreground">DocMind answers only from your documents. Check important details against the source.</p>
+        <p className="mt-2 text-center text-xs text-muted-foreground">{APP_NAME} answers only from your documents. Check important details against the source.</p>
       </div>
     </div>
   );
@@ -140,7 +141,7 @@ function ChatMessage({ m, streaming }: { m: DocMessage; streaming: boolean }) {
   }
   return (
     <Message from="assistant">
-      <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><img src={mark} alt="" className="size-4 dark:brightness-150" /> DocMind</div>
+      <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><img src={mark} alt="" className="size-4 dark:brightness-150" /> {APP_NAME}</div>
       <MessageContent className="text-[15px] leading-relaxed">
         <MessageResponse
           components={{

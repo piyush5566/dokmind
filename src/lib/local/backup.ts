@@ -17,7 +17,7 @@ export async function encryptBytes(data: Uint8Array, pass: string): Promise<Uint
 }
 
 export async function decryptBytes(blob: Uint8Array, pass: string): Promise<Uint8Array> {
-  if (new TextDecoder().decode(blob.slice(0, 4)) !== "DMB1") throw new Error("This isn't a DocMind backup file");
+  if (new TextDecoder().decode(blob.slice(0, 4)) !== "DMB1") throw new Error("This isn't a backup file created by this app");
   try {
     return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: blob.slice(20, 32) }, await deriveKey(pass, blob.slice(4, 20)), blob.slice(32)));
   } catch { throw new Error("Wrong passphrase or damaged file"); }

@@ -9,6 +9,10 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
+import { readFileSync } from "node:fs";
+
+// The app version shown in Settings comes from package.json, so a release bumps one number.
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
 export default defineConfig({
   tanstackStart: {
@@ -17,6 +21,7 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    define: { "import.meta.env.VITE_APP_VERSION": JSON.stringify(version) },
     plugins: [
       // Offline support for the installed app. Registration happens only in src/lib/pwa.ts.
       VitePWA({

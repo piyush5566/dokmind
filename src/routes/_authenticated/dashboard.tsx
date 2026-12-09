@@ -9,10 +9,11 @@ import { PageHeader } from "@/components/app/AppShell";
 import { ExpiryBadge } from "@/components/app/badges";
 import { Button } from "@/components/ui/button";
 import { CATEGORIES, daysUntil } from "@/lib/docs";
+import { APP_NAME } from "@/lib/edition";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — DocMind" }, { name: "description", content: "Your documents at a glance." }] }),
+  head: () => ({ meta: [{ title: `Dashboard — ${APP_NAME}` }, { name: "description", content: "Your documents at a glance." }] }),
   component: Dashboard,
 });
 

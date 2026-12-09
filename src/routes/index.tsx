@@ -2,13 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { BellRing, FileSearch, Quote, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/app/AppShell";
+import { APP_NAME } from "@/lib/edition";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "DocMind — Ask your family's documents anything" },
+      { title: `${APP_NAME} — Ask your family's documents anything` },
       { name: "description", content: "A private vault for passports, insurance, medical and property papers. Ask questions and get answers cited to the exact page." },
-      { property: "og:title", content: "DocMind — Ask your family's documents anything" },
+      { property: "og:title", content: `${APP_NAME} — Ask your family's documents anything` },
       { property: "og:description", content: "Private document vault with AI answers cited to the exact page." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -37,15 +38,15 @@ function Index() {
           Upload passports, Aadhaar, insurance, medical reports and land records. Ask in plain words — every answer points to the exact document and page.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Button size="lg" asChild><Link to="/auth" search={{ redirect: undefined, mode: "signup" }}>Use DocMind Cloud</Link></Button>
-          <Button size="lg" variant="outline" asChild><Link to="/local">Use DocMind Local (private)</Link></Button>
+          <Button size="lg" asChild><Link to="/auth" search={{ redirect: undefined, mode: "signup" }}>Use {APP_NAME} Cloud</Link></Button>
+          <Button size="lg" variant="outline" asChild><Link to="/local">Use {APP_NAME} Local (private)</Link></Button>
           <Button size="lg" variant="ghost" asChild><Link to="/download">Desktop app</Link></Button>
         </div>
         <p className="mt-3 max-w-xl text-sm text-muted-foreground">Cloud: sign in, share with family. Local: no account — files, search data and chats stay on your device, answered by AI on your own computer.</p>
         <div className="mt-16 max-w-2xl rounded-2xl border border-border bg-card p-6 shadow-soft">
           <p className="text-sm text-muted-foreground">You asked</p>
           <p className="mt-1 font-medium">When does my passport expire?</p>
-          <p className="mt-4 text-sm text-muted-foreground">DocMind</p>
+          <p className="mt-4 text-sm text-muted-foreground">{APP_NAME}</p>
           <p className="mt-1">Your passport expires on <strong>14 March 2031</strong>, about 4 years from today. <span className="rounded bg-cite px-1.5 py-0.5 text-xs font-semibold text-cite-foreground">1</span></p>
           <div className="mt-4 flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
             <Quote className="size-3.5" /> Passport – Ravi Sharma.pdf · page 2 · "Date of Expiry 14/03/2031"
