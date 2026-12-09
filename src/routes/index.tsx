@@ -42,7 +42,7 @@ function Index() {
           <Button size="lg" variant="outline" asChild><Link to="/local">Use {APP_NAME} Local (private)</Link></Button>
           <Button size="lg" variant="ghost" asChild><Link to="/download">Desktop app</Link></Button>
         </div>
-        <p className="mt-3 max-w-xl text-sm text-muted-foreground">Cloud: sign in, share with family. Local: no account — files, search data and chats stay on your device, answered by AI on your own computer.</p>
+        <p className="mt-3 max-w-xl text-sm text-muted-foreground">Cloud: sign in, share with family. Local: no account — files, search data and chats stay on your device, answered by AI on your own computer. Local needs a free AI app such as Ollama — <Link className="underline" to="/download" hash="ai-setup">setup guide</Link>.</p>
         <div className="mt-16 max-w-2xl rounded-2xl border border-border bg-card p-6 shadow-soft">
           <p className="text-sm text-muted-foreground">You asked</p>
           <p className="mt-1 font-medium">When does my passport expire?</p>

@@ -8,6 +8,7 @@ import { decryptBytes, encryptBytes } from "@/lib/local/backup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SetupGuideLink } from "./SetupGuideLink";
 import { APP_NAME, APP_VERSION, DESKTOP } from "@/lib/edition";
 
 
@@ -66,7 +67,7 @@ export function LocalSettings() {
       <h1 className="text-3xl font-semibold">Local settings</h1>
       <section className="space-y-3 rounded-xl border border-border bg-card p-5">
         <h2 className="text-xl font-semibold">Your AI</h2>
-        <p className="text-sm text-muted-foreground">Install <a className="underline" href="https://ollama.com" target="_blank" rel="noreferrer">Ollama</a> (or LM Studio), then run <code>ollama pull {DEFAULT_AI.chatModel}</code> and <code>ollama pull {DEFAULT_AI.embedModel}</code>. Allow this site with <code>OLLAMA_ORIGINS="{typeof location !== "undefined" ? location.origin : ""}"</code>. On a phone or Safari, use an https address (e.g. Tailscale Serve) for your home computer.</p>
+        <p className="text-sm text-muted-foreground">Install <a className="underline" href="https://ollama.com" target="_blank" rel="noreferrer">Ollama</a> (or LM Studio), then run <code>ollama pull {DEFAULT_AI.chatModel}</code> and <code>ollama pull {DEFAULT_AI.embedModel}</code>. Allow this site with <code>OLLAMA_ORIGINS="{typeof location !== "undefined" ? location.origin : ""}"</code>. On a phone or Safari, use an https address (e.g. Tailscale Serve) for your home computer. <SetupGuideLink /></p>
         {field("endpoint", "Address", `Usually ${DEFAULT_AI.endpoint} (Ollama) or http://localhost:1234 (LM Studio)`)}
         {field("chatModel", "Chat model", "Answers your questions")}
         {field("embedModel", "Search model", "Changing this re-uses keyword search until you re-read documents")}

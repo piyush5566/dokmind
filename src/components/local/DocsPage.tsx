@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Upload } from "lucide-react";
+import { AiSetupBanner } from "./AiSetupBanner";
 import { CATEGORIES, MAX_FILE_BYTES, isAcceptedFile, expiryStatus, formatBytes } from "@/lib/docs";
 import { ldb, listDocs, type LocalDoc } from "@/lib/local/db";
 import { processLocal } from "@/lib/local/extract";
@@ -44,6 +45,7 @@ export function LocalDocs() {
         <h1 className="text-3xl font-semibold">Your documents</h1>
         <p className="mt-1 text-sm text-muted-foreground">Files are read and stored only in this browser. Questions go to your own AI.</p>
       </div>
+      <AiSetupBanner />
       <label
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files); }}

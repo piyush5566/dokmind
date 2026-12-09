@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/app/Logo";
 import { detectOs, downloadUrl, INSTALLERS, ARTIFACT_PREFIX, ARTIFACT_SLUG, RELEASES_URL, RELEASE_VERSION, type Installer } from "@/lib/downloads";
 import { APP_NAME } from "@/lib/edition";
+import { CopyCommand } from "@/components/app/CopyCommand";
+import { LM_STUDIO_URL, OLLAMA_URL, REQUIREMENTS, SETUP_ANCHOR, originSteps, pullCommands } from "@/lib/local/ai-setup";
 
 export const Route = createFileRoute("/download")({
   head: () => ({
@@ -102,6 +104,35 @@ function DownloadPage() {
             </ol>
           </section>
         </div>
+
+        <h2 id={SETUP_ANCHOR} className="mt-14 scroll-mt-6 text-2xl font-semibold">Set up your private AI</h2>
+        <p className="mt-2 text-muted-foreground">Storing and searching documents works right away. To ask questions without anything leaving your computer, {APP_NAME} uses a free AI app that runs on your computer. You can also turn on {APP_NAME} Cloud AI in Settings instead.</p>
+        <ol className="mt-6 space-y-5">
+          <li className="rounded-xl border border-border bg-card p-5">
+            <h3 className="font-semibold">1. Install Ollama</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Download it from <a className="underline" href={OLLAMA_URL} target="_blank" rel="noreferrer">ollama.com</a> and open it. Prefer a visual app? <a className="underline" href={LM_STUDIO_URL} target="_blank" rel="noreferrer">LM Studio</a> works too. Needs {REQUIREMENTS}.</p>
+          </li>
+          <li className="rounded-xl border border-border bg-card p-5">
+            <h3 className="font-semibold">2. Download the two AI models</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Open Terminal (Mac, Linux) or Command Prompt (Windows) and run:</p>
+            {pullCommands.map((c) => <CopyCommand key={c} cmd={c} />)}
+          </li>
+          <li className="rounded-xl border border-border bg-card p-5">
+            <h3 className="font-semibold">3. Check the connection</h3>
+            <p className="mt-1 text-sm text-muted-foreground">In {APP_NAME}, open Settings → Your AI and press Test connection.</p>
+          </li>
+        </ol>
+        <details className="mt-5 rounded-xl border border-border bg-card p-5">
+          <summary className="cursor-pointer font-semibold">Using {APP_NAME} in the browser instead of the desktop app?</summary>
+          <p className="mt-2 text-sm text-muted-foreground">Ollama only answers websites you allow. The desktop app doesn't need this step.</p>
+          {originSteps("https://dokmind.lovable.app").map((o) => (
+            <div key={o.os} className="mt-4">
+              <p className="text-sm font-medium">{o.os}</p>
+              <CopyCommand cmd={o.cmd} />
+              <p className="mt-1 text-sm text-muted-foreground">{o.after}</p>
+            </div>
+          ))}
+        </details>
 
         <div className="mt-10 flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
