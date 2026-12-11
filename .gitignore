@@ -22,6 +22,11 @@ dist-ssr
 
 # Local-only dev tooling: backup reader (.dmb), fixture generator and its 22 MB sample
 .local-testing/
+temp/
+# Drift (AWS Amplify hackathon entry) is scaffolded under temp/; it gets its own public
+# repo later, so it must never be committed here. `temp/` already covers this — the
+# explicit path documents intent and survives a future change to the line above.
+temp/drift/
 
 # Editor directories and files
 .vscode/*
