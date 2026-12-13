@@ -62,6 +62,8 @@ export const processDocument = createServerFn({ method: "POST" })
           .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
         const sections = g.chunkText(text, 3000, 0);
         total = Math.max(1, sections.length);
+        // Same cap as PDFs, so no single document can exceed the daily budget below.
+        if (total > MAX_PAGES) return await fail(`This Word document is ${total} pages long; the limit is ${MAX_PAGES}.`);
         units = sections.map((s, i) => ({ page: i + 1, kind: "text" as const, payload: s }));
       }
 
@@ -70,7 +72,10 @@ export const processDocument = createServerFn({ method: "POST" })
         const since = new Date(Date.now() - 86400000).toISOString();
         const { data: recent } = await supabaseAdmin.from("documents").select("page_count").eq("owner_id", userId).gte("created_at", since).neq("id", doc.id);
         const used = (recent ?? []).reduce((s, r) => s + (r.page_count ?? 0), 0);
-        if (used + total > DAILY_PAGE_LIMIT) return await fail(`Daily processing limit reached (${DAILY_PAGE_LIMIT} pages). Try again tomorrow.`);
+        if (used + total > DAILY_PAGE_LIMIT)
+          return await fail(
+            `Daily limit reached: ${used} of ${DAILY_PAGE_LIMIT} pages used in the last 24 hours, and this document needs ${total}. Try again later.`,
+          );
       }
       await supabaseAdmin.from("documents").update({ status: "processing", page_count: total, error: null }).eq("id", doc.id);
 
